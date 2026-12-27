@@ -6960,7 +6960,7 @@ var CSX = (() => {
     // Ep1 cast/NPC custom identity (boss: custom damit/buhok/galaw on Mashaket base)
     if (style === 'mash') {
       const CAST = {
-        miko:  { key: 'miko',  hairType: 'cropModern',    hairCol: '#241a14', outfit: 'sando',        female: false, shorts: true,  topCol: '#7a9a4e', pantsCol: '#3d6ea8' },
+        miko:  { key: 'miko',  hairType: 'cropModern',    hairCol: '#241a14', outfit: 'tshirt',       female: false, shorts: true,  topCol: '#5f9e46', pantsCol: '#3d6ea8' },
         lia:   { key: 'lia',   hairType: 'doublePuffs',   hairCol: '#1e1612', outfit: 'yellowTop',    female: true,  topCol: '#f2c94c', pantsCol: '#e87ab0' },
         nanay: { key: 'nanay', hairType: 'lowBunModern',  hairCol: '#2a1f1a', outfit: 'houseDress',   female: true,  topCol: '#3d6ea8', pantsCol: '#2c4a6b' },
         sabel: { key: 'sabel', hairType: 'spiralWaves',   hairCol: '#241a14', outfit: 'tinderaBlouse',female: true,  topCol: '#d6336c', pantsCol: '#5a2a3a', earring: true },
@@ -9807,7 +9807,7 @@ var CSX = (() => {
     const h = hashStr(key + ':' + (prof.outfit || ''));
     const female = !!prof.female;
     const CAST_FIT = {
-      miko:  { tier: 'poor', topType: 'simpleTee',    topCol: '#7a9a4e', bottomType: 'simpleJorts', bottomCol: '#3d6ea8', jortsCol: '#3d6ea8', belt: false, chunky: false, shoeCol: '#e2483d', sleeveless: true },
+      miko:  { tier: 'poor', topType: 'simpleTee',    topCol: '#5f9e46', bottomType: 'simpleJorts', bottomCol: '#3d6ea8', jortsCol: '#3d6ea8', belt: false, chunky: false, shoeCol: '#e2483d', sleeveless: false },
       lia:   { tier: 'poor', topType: 'simpleBlouse', topCol: '#f2c94c', bottomType: 'simplePants', bottomCol: '#e87ab0', belt: false, chunky: false, shoeCol: '#d6336c' },
       nanay: { tier: 'poor', topType: 'simpleBlouse', topCol: '#3d6ea8', bottomType: 'simplePants', bottomCol: '#2c4a6b', belt: false, chunky: false, shoeCol: '#4a382c', apron: true, apronCol: '#f7f2e6' },
       sabel: { tier: 'poor', topType: 'simpleBlouse', topCol: '#d6336c', bottomType: 'simplePants', bottomCol: '#5a2a3a', belt: false, chunky: false, shoeCol: '#7a2a4a', apron: true, apronCol: '#f2762e' },
@@ -16815,7 +16815,7 @@ function applyCharacterStyle(actor, o = {}) {
     if (renderer.setPixelRatio) renderer.setPixelRatio(1); // perf: outline geometry per prop blocks load/render with this many props
     window.setCharacterVersion('Mashaket Version');
     window.CHAR_OUTFIT_OVERRIDE = {}; // v5: identity via profile/mashFit, no hoodie/cardigan
-    makeLook('miko',  'kid',    { gender: 'boy',   bodyType: 'child', skin: '#c98a5e', hairStyle: 'kid', hat: null, mustache: false, outfit: 'sando', main: '#7a9a4e', second: '#7a9a4e', pants: '#3d6ea8', scale: 0.72 }); // faded green sando, blue shorts
+    makeLook('miko',  'kid',    { gender: 'boy',   bodyType: 'child', skin: '#c98a5e', hairStyle: 'kid', hat: null, mustache: false, outfit: 'tshirt', main: '#5f9e46', second: '#5f9e46', pants: '#3d6ea8', scale: 0.72 }); // v6 clean green t-shirt short sleeves no hood, blue shorts, tsinelas
     makeLook('lola',  'grandma',{ gender: 'woman', bodyType: 'slim',  skin: '#d9a47c', hair: '#cfcfcf', hairStyle: 'bun', hat: null, outfit: 'dress', main: '#9a7ac8', second: '#b9a7e0', scale: 0.8 });
     makeLook('lia',   'kid',    { gender: 'girl',  bodyType: 'child', skin: '#eab577', hair: '#241a14', hairStyle: 'pigtails', hat: null, outfit: 'dress', main: '#f2c94c', second: '#f2c94c', scale: 0.66 });
     makeLook('nanay', 'woman',  { gender: 'woman', bodyType: 'slim',  skin: '#d9a47c', hair: '#2a1f1a', hairStyle: 'bun', hat: null, outfit: 'dress', main: '#3d6ea8', second: '#3d6ea8', scale: 0.95 });
@@ -17263,11 +17263,7 @@ function dressActor(actor, kind) {
           ear.position.set(sx, 1.34, 0.07); actor.root.add(ear);
         }
       }
-      if (kind === 'nanay' || kind === 'lola') { // visible bun (dark / grey)
-        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8),
-          roughMat(kind === 'lola' ? '#cfcfcf' : '#2a1f1a', { kind: 'fabric', seed: 709 }));
-        bun.scale.set(1, 0.85, 1); bun.position.set(0, kind === 'lola' ? 1.12 : 1.44, kind === 'lola' ? 0 : -0.08); actor.root.add(bun);
-      }
+      // v6: no 3D bun ball (floated detached); bun/grey hair is in torso/head texture
       if (kind === 'isko') { // work cap + towel over shoulder
         const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
           roughMat('#d0532f', { kind: 'fabric', seed: 705 }));
@@ -18175,50 +18171,7 @@ dressActor(A.street.isko, 'isko');
       street: [addActor(scStreet, 'npc6', 0, -1.2), addActor(scStreet, 'npc7', 0, -1.45)],
       simbahan: [addActor(scSimbahan, 'npc8', 0, -1.15), addActor(scSimbahan, 'npc9', 0, -1.4), addActor(scSimbahan, 'npc10', 1.5, -1.0)],
     };
-    function makeLedger() {
-      const g = new THREE.Group();
-      const cover = box(0.38, 0.5, 0.015, roughMat('#e8dcc0', { kind: 'fabric', seed: 409 })); cover.position.z = -0.012; cover.rotation.z = 0.03; g.add(cover);
-      const nb = box(0.36, 0.48, 0.025, new THREE.MeshBasicMaterial({ color: '#fff8ea' })); g.add(nb);
-      // reseta header: red cross + prescription lines (readable at phone size)
-      const crossV = box(0.035, 0.11, 0.012, shinyMat('#e2483d', { kind: 'plastic', roughness: 0.3 })); crossV.position.set(-0.12, 0.18, 0.02); g.add(crossV);
-      const crossH = box(0.11, 0.035, 0.012, shinyMat('#e2483d', { kind: 'plastic', roughness: 0.3 })); crossH.position.set(-0.12, 0.18, 0.02); g.add(crossH);
-      for (let li = 0; li < 3; li++) {
-        const rl = box(0.16 - li * 0.03, 0.016, 0.01, roughMat('#5a6a7a', { kind: 'fabric', seed: 410 + li }));
-        rl.position.set(0.05, 0.21 - li * 0.045, 0.02); g.add(rl);
-      }
-      // flower checklist: 4 filled flowers + 1 blank (kulang pa ng isang bulaklak)
-      ['#e2483d', '#f2b234', '#3d7bd6', '#e87ab0'].forEach((c, i) => {
-        for (let pt = 0; pt < 5; pt++) {
-          const a = pt / 5 * Math.PI * 2;
-          const p = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), shinyMat(c, { kind: 'plastic', roughness: 0.3 }));
-          p.scale.z = 0.35; p.position.set(-0.09, 0.02 - i * 0.095 + Math.sin(a) * 0.032, 0.025);
-          p.position.x += Math.cos(a) * 0.032; g.add(p);
-        }
-        const line = box(0.13, 0.018, 0.01, roughMat('#8a7a5a', { kind: 'fabric', seed: 480 + i }));
-        line.position.set(0.06, 0.02 - i * 0.095, 0.025); g.add(line);
-        const tick = box(0.05, 0.016, 0.01, shinyMat('#3f9a5c', { kind: 'plastic', roughness: 0.3 }));
-        tick.rotation.z = -0.6; tick.position.set(0.135, 0.02 - i * 0.095, 0.028); g.add(tick);
-      });
-      for (let di = 0; di < 8; di++) { const da = di / 8 * Math.PI * 2; // dashed blank flower, unfilled
-        const dash = box(0.032, 0.011, 0.01, new THREE.MeshBasicMaterial({ color: '#b5522f' }));
-        dash.position.set(-0.09 + Math.cos(da) * 0.048, -0.17 + Math.sin(da) * 0.048, 0.028);
-        dash.rotation.z = da + Math.PI / 2; g.add(dash); }
-      // Lia's decision seed: scrap-paper ledger, she chose the next color (yellow circled)
-      ['#e2483d', '#f2b234', '#3d7bd6', '#e87ab0'].forEach((c, i) => {
-        const sw = box(0.045, 0.045, 0.012, shinyMat(c, { kind: 'plastic', roughness: 0.3 }));
-        sw.position.set(-0.02 + i * 0.06, -0.17, 0.028); g.add(sw);
-      });
-      const chosen = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.009, 8, 20),
-        new THREE.MeshBasicMaterial({ color: '#2c3449' }));
-      chosen.position.set(0.04, -0.17, 0.036); g.add(chosen); // circled yellow = Lia chose it
-      const scrap = box(0.38, 0.05, 0.01, roughMat('#e8dcc0', { kind: 'fabric', seed: 490 }));
-      scrap.rotation.z = 0.06; scrap.position.set(0, 0.245, 0.02); g.add(scrap);
-      const pencil = cyl(0.012, 0.012, 0.3, shinyMat('#f2b234', { kind: 'plastic', roughness: 0.35 }));
-      pencil.rotation.z = 0.5; pencil.position.set(0.16, -0.05, 0.04); g.add(pencil);
-      return g;
-    }
-    const ledger = propA(sc, makeLedger());
-    const ledgerKubo = propA(scKubo, makeLedger());
+    // v6: reseta removed per boss (yung reseta lang tanggalin)
     const walis = propA(scBarangay, (() => {
       const g = new THREE.Group();
       const hd = cyl(0.015, 0.015, 0.85, roughMat('#a97e4f', { kind: 'wood', seed: 280 })); hd.position.y = -0.3; g.add(hd);
@@ -18280,7 +18233,11 @@ dressActor(A.street.isko, 'isko');
       actor.root.position.set(x, 0, z);
       actor.root.scale.setScalar(scale || 1);
       actor.play(Object.assign({ view: 'front', pose: 'stand', expr: 'neutral', talking: false }, opts));
-      if (actor._stoop) { actor.body.rotation.z += 0.2; actor.body.position.y -= 0.05; } // Lola stoop, shorter
+      if (actor._stoop) { // Lola: front spine upright, shoulders/head level, NOT tabingi;
+        // slight forward hunch only in side profile (roll toward facing dir)
+        actor.body.position.y -= 0.04;
+        if (opts.view === 'side') actor.body.rotation.z -= 0.09 * (opts.dir || 1);
+      }
       if (actor._apron) actor._apron.visible = opts.view !== 'side';
       if (actor._dots) actor._dots.forEach((d) => { d.visible = opts.view !== 'side'; });
       return actor;
@@ -18291,10 +18248,10 @@ dressActor(A.street.isko, 'isko');
       actor.root.position.set(x, 0.08, z + 0.03);
       actor.root.scale.setScalar(1.12);
       actor.play(Object.assign({ view: 'front', pose: 'sit', surface: 0.42, expr: 'happy', talking: false }, opts));
-      // custom hold: both hands down-forward to reseta edges in her lap (not generic sit arms)
+      // natural seated arms resting toward lap/armrests (no held prop)
       const rig = actor.rigs.front;
-      rig.armFront.sh.rotation.z = 0.72; rig.armFront.el.rotation.z = 0.5;
-      rig.armBack.sh.rotation.z = -0.72; rig.armBack.el.rotation.z = 0.5;
+      rig.armFront.sh.rotation.z = 0.45; rig.armFront.el.rotation.z = 0.35;
+      rig.armBack.sh.rotation.z = -0.45; rig.armBack.el.rotation.z = 0.35;
       rig.head.rotation.z = 0.04;
       // modest custom seating: knees together, shins vertical, feet on footrest
       rig.legFront.hip.position.x = 0.055; rig.legBack.hip.position.x = -0.055;
@@ -18304,11 +18261,6 @@ dressActor(A.street.isko, 'isko');
       chair.scale.setScalar(0.92);
       chair.position.set(x, 0, z - 0.03);
       chair.rotation.y = 0.10; // slight angle, seat/backrest/arm/footrest aligned under Lia
-      const led = chair === P.chairSilong ? ledger : ledgerKubo;
-      led.visible = true;
-      led.scale.setScalar(0.6); // maliit na reseta sa gilid, hindi poster, hindi takip kay Lia
-      led.position.set(x + 0.18, 0.42, z + 0.34);
-      led.rotation.set(-0.18, -0.22, -0.03);
       return actor;
     }
     function camA(x, y, z, lx, ly, lz, k, fov, o) {
@@ -18461,7 +18413,7 @@ dressActor(A.street.isko, 'isko');
         showA(A.silong.miko, -0.3, 1.05, { expr: 'happy', t, talking: talkA('miko') }, 1.05);
         actPinky(A.silong.miko, 1);
         showLia(A.silong.lia, P.chairSilong, 0.42, 1.35, { expr: 'happy', t });
-        // Lia keeps one hand on reseta edge, other hand pinky-reaches to Miko
+        // Lia pinky-reaches to Miko
         A.silong.lia.rigs.front.armBack.sh.rotation.z = -1.35; A.silong.lia.rigs.front.armBack.el.rotation.z = 0.5;
         camA(0, 1.28, 4.5, 0, 0.82, 0.3, k, 49); return sc; }],
       [198, 204, (t, k) => { silongFlicker(t); headLid.rotation.z = 0; setBanig(0); setCoffinPaint(0.35 + k * 0.65); // painting dilaw/pula/asul flowers
