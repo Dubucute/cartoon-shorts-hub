@@ -1,0 +1,70 @@
+name: QA Render (frames + contact sheet + audit)
+
+on:
+  workflow_dispatch:
+    inputs:
+      film:
+        description: "Film HTML path in repo"
+        required: true
+        default: "film.html"
+      times:
+        description: "Comma-separated frame times (seconds)"
+        required: false
+        default: "1,3,5,7,14,26,66,106,146,186,231,266"
+      width:
+        description: "Frame width"
+        required: false
+        default: "540"
+      height:
+        description: "Frame height"
+        required: false
+        default: "960"
+  push:
+    paths:
+      - "**.html"
+      - "qa_render.py"
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright + Chromium + Pillow
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+
+      - name: QA render frames + audit
+        id: qa
+        continue-on-error: true
+        run: |
+          FILM="${{ inputs.film || 'film.html' }}"
+          TIMES="${{ inputs.times || '1,3,5,7,14,26,66,106,146,186,231,266' }}"
+          python3 qa_render.py "$FILM" --times "$TIMES" \
+            --width "${{ inputs.width || '540' }}" \
+            --height "${{ inputs.height || '960' }}" \
+            --out qa_out
+
+      - name: Upload contact sheet + frames + audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-render
+          path: qa_out/
+          if-no-files-found: warn
+
+      - name: Job summary
+        if: always()
+        run: cat qa_out/AUDIT.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Fail job if audit failed
+        if: steps.qa.outcome == 'failure'
+        run: |
+          echo "::error::QA audit FAILED - see contact sheet artifact and AUDIT.md"
+          exit 1
