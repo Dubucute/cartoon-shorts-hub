@@ -18,10 +18,10 @@ sc = bpy.context.scene
 sc.render.engine = 'BLENDER_EEVEE_NEXT'
 sc.eevee.taa_render_samples = SAMPLES
 sc.eevee.use_shadows = True
-sc.eevee.shadow_ray_count = 2
-sc.eevee.shadow_step_count = 6
+sc.eevee.shadow_ray_count = 1
+sc.eevee.shadow_step_count = 4
 try:
-    sc.eevee.use_gtao = True; sc.eevee.gtao_distance = 0.55; sc.eevee.gtao_quality = 0.6
+    sc.eevee.use_gtao = False; sc.eevee.gtao_distance = 0.4; sc.eevee.gtao_quality = 0.25
 except Exception as e: print('gtao note', e)
 sc.render.resolution_x, sc.render.resolution_y = W, H
 sc.render.resolution_percentage = 100
@@ -30,11 +30,11 @@ sc.frame_start, sc.frame_end = 1, int(DUR*FPS)
 sc.view_settings.view_transform = 'AgX'
 try: sc.view_settings.look = 'Medium Contrast'
 except Exception: pass
-sc.view_settings.exposure = 0.55
+sc.view_settings.exposure = 0.12
 world = bpy.data.worlds.new("W"); sc.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
-bg.inputs[0].default_value = (0.008, 0.014, 0.045, 1); bg.inputs[1].default_value = 0.9
+bg.inputs[0].default_value = (0.004, 0.008, 0.03, 1); bg.inputs[1].default_value = 0.75
 
 # ---------------- procedural textured materials ----------------
 MATS = {}
@@ -88,55 +88,35 @@ def texmat(name, base, accent, kind='noise', scale=5.0, rough=0.85, bump=0.35,
         tx.inputs['Detail'].default_value = detail
         tx.inputs['Detail Scale'].default_value = 2.0
         links.new(mp.outputs['Vector'], tx.inputs['Vector'])
-        nz = nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale*1.7
-        nz.inputs['Detail'].default_value = detail
-        links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-        # combine bands + grain
         ramp = nodes.new('ShaderNodeValToRGB')
         ramp.color_ramp.elements[0].position = 0.25
         ramp.color_ramp.elements[1].position = 0.75
         links.new(tx.outputs['Fac'], ramp.inputs['Fac'])
         col = _mixcol(nodes, links, ramp.outputs['Color'], base, accent)
-        col2 = _mixcol(nodes, links, nz.outputs['Fac'], base, accent)
-        mix = nodes.new('ShaderNodeMix'); mix.data_type='RGBA'; mix.inputs[0].default_value = 0.45
-        links.new(col, mix.inputs[6]); links.new(col2, mix.inputs[7])
-        links.new(mix.outputs[2], bs.inputs['Base Color'])
+        links.new(col, bs.inputs['Base Color'])
         height = tx.outputs['Fac']
     elif kind == 'voronoi':
         tx = nodes.new('ShaderNodeTexVoronoi')
         tx.inputs['Scale'].default_value = scale
         links.new(mp.outputs['Vector'], tx.inputs['Vector'])
-        nz = nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale*2.2
-        nz.inputs['Detail'].default_value = detail
-        links.new(mp.outputs['Vector'], nz.inputs['Vector'])
         ramp = nodes.new('ShaderNodeValToRGB')
         ramp.color_ramp.elements[0].position = 0.02
         ramp.color_ramp.elements[1].position = 0.16
         links.new(tx.outputs['Distance'], ramp.inputs['Fac'])
         col = _mixcol(nodes, links, ramp.outputs['Color'], accent, base)
-        col2 = _mixcol(nodes, links, nz.outputs['Fac'], base, accent)
-        mix = nodes.new('ShaderNodeMix'); mix.data_type='RGBA'; mix.inputs[0].default_value = 0.5
-        links.new(col, mix.inputs[6]); links.new(col2, mix.inputs[7])
-        links.new(mix.outputs[2], bs.inputs['Base Color'])
+        links.new(col, bs.inputs['Base Color'])
         height = tx.outputs['Distance']
     else:  # noise / concrete / skin / rust / dirt
         nz = nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale
         nz.inputs['Detail'].default_value = detail; nz.inputs['Roughness'].default_value = 0.75
         links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-        nz2 = nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = scale*6
-        nz2.inputs['Detail'].default_value = 4
-        links.new(mp.outputs['Vector'], nz2.inputs['Vector'])
         ramp = nodes.new('ShaderNodeValToRGB')
         ramp.color_ramp.elements[0].position = 0.3
         ramp.color_ramp.elements[1].position = 0.72
         links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
         col = _mixcol(nodes, links, ramp.outputs['Color'], base, accent)
-        fine = tuple(min(1, v*1.18) for v in base)
-        col2 = _mixcol(nodes, links, nz2.outputs['Fac'], base, fine)
-        mix = nodes.new('ShaderNodeMix'); mix.data_type='RGBA'; mix.inputs[0].default_value = 0.55
-        links.new(col, mix.inputs[6]); links.new(col2, mix.inputs[7])
-        links.new(mix.outputs[2], bs.inputs['Base Color'])
-        height = nz2.outputs['Fac']
+        links.new(col, bs.inputs['Base Color'])
+        height = nz.outputs['Fac']
         # roughness variation from same noise
         rr = nodes.new('ShaderNodeMapRange')
         rr.inputs['From Min'].default_value = 0; rr.inputs['From Max'].default_value = 1
@@ -174,7 +154,7 @@ def flat(name, color, rough=0.7, emit=None, emit_s=0.0, metal=0.0, alpha=1.0):
     MATS[name] = m; return m
 
 def C(rgb, kind='noise', scale=7.0, rough=0.85):
-    accent = tuple(max(0, v*0.62) for v in rgb)
+    accent = tuple(max(0, v*0.42) for v in rgb)
     return texmat('t'+str(rgb)+kind+str(scale), rgb, accent, kind, scale, rough, bump=0.3)
 
 # ---------------- geometry helpers ----------------
@@ -183,49 +163,51 @@ def link(o, material=None):
     if material and hasattr(o.data, 'materials'): o.data.materials.append(material)
     return o
 
-def box(name, loc, scale, material, rot=(0,0,0), bevel=0.015):
-    bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
-    o = bpy.context.object; o.name = name; o.dimensions = scale
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if bevel:
-        mod = o.modifiers.new("bev", 'BEVEL'); mod.width = min(bevel, min(scale)*0.45); mod.segments = 2
-    if material: o.data.materials.append(material)
+_SHARED={}
+def _unit_cube():
+    if 'cube' not in _SHARED:
+        v=[(-.5,-.5,-.5),(.5,-.5,-.5),(.5,.5,-.5),(-.5,.5,-.5),
+           (-.5,-.5,.5),(.5,-.5,.5),(.5,.5,.5),(-.5,.5,.5)]
+        f=[(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
+        me=bpy.data.meshes.new('unitcube'); me.from_pydata(v,[],f); me.update()
+        _SHARED['cube']=me
+    return _SHARED['cube']
+def _prim(kind,verts=20):
+    key=(kind,verts)
+    if key in _SHARED: return _SHARED[key]
+    if kind=='cyl': bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=1,depth=1)
+    elif kind=='cone': bpy.ops.mesh.primitive_cone_add(vertices=verts,radius1=1,radius2=0.4,depth=1)
+    elif kind=='sph': bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=14,radius=1)
+    elif kind=='torus': bpy.ops.mesh.primitive_torus_add(major_radius=1,minor_radius=0.12,major_segments=28,minor_segments=10)
+    o=bpy.context.object; me=o.data
+    me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
+    bpy.data.objects.remove(o)
+    _SHARED[key]=me; return me
+def _obj(name,me,loc,scale,material,rot=(0,0,0)):
+    o=bpy.data.objects.new(name,me); o.location=loc; o.scale=scale; o.rotation_euler=rot
+    bpy.context.collection.objects.link(o)
+    if material:
+        if o.material_slots: o.material_slots[0].material=material
+        else: o.data=o.data.copy(); o.data.materials.append(material)
     return o
-
+def box(name, loc, scale, material, rot=(0,0,0), bevel=0.0):
+    o=_obj(name,_unit_cube(),loc,tuple(scale),material,rot)
+    return o
 def cyl(name, loc, radius, depth, material, rot=(0,0,0), verts=20):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=loc, rotation=rot)
-    o = bpy.context.object; o.name = name
-    bpy.ops.object.shade_smooth()
-    if material: o.data.materials.append(material)
-    return o
-
+    return _obj(name,_prim('cyl',min(verts,20)),loc,(radius,radius,depth),material,rot)
 def cone(name, loc, r1, r2, depth, material, rot=(0,0,0), verts=18):
-    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
-    o = bpy.context.object; o.name = name
-    bpy.ops.object.shade_smooth()
-    if material: o.data.materials.append(material)
-    return o
-
+    # shared cone has r2/r1=0.4; approximate taper via z-scale only
+    return _obj(name,_prim('cone',min(verts,18)),loc,(r1,r1,depth),material,rot)
 def sph(name, loc, scale, material, seg=24):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(10, seg//2), location=loc)
-    o = bpy.context.object; o.name = name; o.scale = scale
-    bpy.ops.object.shade_smooth()
-    if material: o.data.materials.append(material)
-    return o
-
+    return _obj(name,_prim('sph'),loc,tuple(scale),material)
 def torus(name, loc, major, minor, material, rot=(0,0,0)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor,
-        major_segments=28, minor_segments=10, location=loc, rotation=rot)
-    o = bpy.context.object; o.name = name
-    bpy.ops.object.shade_smooth()
-    if material: o.data.materials.append(material)
-    return o
-
+    k=minor/0.12
+    return _obj(name,_prim('torus'),loc,(major,major,k),material,rot)
 def tube(name, a, b, radius, material, verts=12):
-    a, b = Vector(a), Vector(b); d = b - a
-    o = cyl(name, tuple((a+b)/2), radius, d.length, material, verts=verts)
-    o.rotation_mode = 'QUATERNION'
-    o.rotation_quaternion = Vector((0,0,1)).rotation_difference(d.normalized())
+    a,b=Vector(a),Vector(b); d=b-a
+    o=cyl(name,tuple((a+b)/2),radius,d.length,material,verts=verts)
+    o.rotation_mode='QUATERNION'
+    o.rotation_quaternion=Vector((0,0,1)).rotation_difference(d.normalized())
     return o
 
 def curve_wire(name, pts, material, bevel=0.012):
@@ -253,7 +235,7 @@ def text_obj(name, body, loc, size, material, rot=(math.radians(90),0,0)):
 
 # palette — richer, darker, textured
 M = {
- 'asphalt': texmat('asphalt', (0.055,0.058,0.07), (0.16,0.16,0.18), 'voronoi', 2.6, 0.92, bump=0.5),
+ 'asphalt': texmat('asphalt', (0.055,0.058,0.07), (0.16,0.16,0.18), 'voronoi', 9, 0.92, bump=0.5),
  'sidewalk': texmat('sidewalk', (0.3,0.29,0.28), (0.16,0.15,0.15), 'noise', 3.2, 0.95, bump=0.45),
  'curb': texmat('curb', (0.42,0.4,0.36), (0.2,0.19,0.18), 'noise', 4, 0.95, bump=0.4),
  'grass': texmat('grass', (0.035,0.13,0.045), (0.1,0.2,0.05), 'noise', 9, 1.0, bump=0.6),
@@ -279,12 +261,12 @@ M = {
  'leaf': texmat('leaf', (0.05,0.26,0.09), (0.02,0.12,0.04), 'noise', 10, 0.95, bump=0.55),
  'leaf2': texmat('leaf2', (0.1,0.36,0.12), (0.04,0.18,0.06), 'noise', 10, 0.95, bump=0.55),
 }
-def concrete(rgb, scale=2.2):
-    return texmat('conc'+str(rgb), rgb, tuple(v*0.58 for v in rgb), 'noise', scale, 0.94, bump=0.5)
+def concrete(rgb, scale=6.0):
+    return texmat('conc'+str(rgb), rgb, tuple(v*0.4 for v in rgb), 'noise', scale, 0.94, bump=0.75)
 def hollowblock(rgb):
-    return texmat('hb'+str(rgb), rgb, tuple(min(1,v*1.22) for v in rgb), 'brick', 1.15, 0.96, bump=0.65)
+    return texmat('hb'+str(rgb), rgb, tuple(min(1,v*1.22) for v in rgb), 'brick', 3.2, 0.96, bump=0.65)
 def yero(rgb):
-    return texmat('yero'+str(rgb), rgb, (0.42,0.2,0.1), 'yero', 9, 0.58, bump=0.55, metal=0.45)
+    return texmat('yero'+str(rgb), rgb, (0.42,0.2,0.1), 'yero', 15, 0.58, bump=0.55, metal=0.45)
 def fabric(rgb):
     return texmat('fab'+str(rgb), rgb, tuple(v*0.68 for v in rgb), 'fabric', 26, 0.92, bump=0.28)
 def skinmat(rgb):
@@ -292,7 +274,6 @@ def skinmat(rgb):
     bs = m.node_tree.nodes["Principled BSDF"]
     try:
         bs.inputs["Subsurface Weight"].default_value = 0.35
-        bs.inputs["Subsurface Radius"].default_value = (0.6,0.25,0.15)
     except Exception: pass
     return m
 def hairmat(rgb):
@@ -323,15 +304,15 @@ for (x,y,s) in [(-6,-5,1.6),(5.5,-1.4,1.3),(8.5,-5.2,1.9),(-2.5,-0.6,1.0)]:
 for (x,y,s) in [(-4.6,-4.6,1.45),(3.9,-1.5,1.05),(7.6,-4.9,1.7),(0.8,-5.9,1.25)]:
     p=cyl('puddle',(x,y,0.05),s,0.014,M['puddle'],verts=30); p.scale.y=0.52
 # grass blades + stones foreground edges
-for i in range(150):
+for i in range(28):
     x=random.uniform(-15,15); y=random.choice([random.uniform(2.45,3.3),random.uniform(-7.4,-6.9)])
     hgt=random.uniform(0.14,0.34)
     cone('grassblade',(x,y,hgt/2),0.028,0.001,hgt,M['leaf2'],
          rot=(random.uniform(-0.3,0.3),random.uniform(-0.3,0.3),0),verts=6)
-for i in range(36):
+for i in range(18):
     sph('stone',(random.uniform(-14,14),random.uniform(-6.8,2.9),0.05),
         (random.uniform(0.05,0.14),)*3,M['curb'],seg=10)
-for i in range(150):
+for i in range(60):
     sph('star',(random.uniform(-28,28),random.uniform(20,34),random.uniform(10,27)),
         (0.05,0.05,0.05),M['star'],seg=8)
 sph('moon',(-10.5,27,18.5),(1.45,0.45,1.45),M['moon'],seg=28)
@@ -378,8 +359,8 @@ def window(x,y,z,w=0.66,h=0.9,cool=False,curtain=None,grille=True,silhouette=Fal
     box('winbarh',(x,y-0.06,z),(w,0.035,0.05),M['frame'],bevel=0.008)
     box('winsill',(x,y-0.09,z-h/2-0.07),(w+0.26,0.2,0.07),M['curb'],bevel=0.02)
     if grille:
-        for i in range(5):
-            gx=x-w/2+0.07+i*(w-0.14)/4
+        for i in range(3):
+            gx=x-w/2+0.07+i*(w-0.14)/2
             cyl('grille',(gx,y-0.1,z),0.013,h-0.04,M['metal'],verts=8)
         cyl('grilleh',(x,y-0.1,z),0.013,w-0.04,M['metal'],rot=(0,math.radians(90),0),verts=8)
 
@@ -406,8 +387,8 @@ def roof_yero(x,y,z,w,d,h,rgb):
         cy=y+s*(d/4+0.1); cz=z+h/2+0.03
         panel=box('yero',(x,cy,cz),(w+0.85,slope,0.07),m,rot=(s*ang,0,0),bevel=0.015)
         # corrugation ridges running down the slope
-        for i in range(int(w/0.34)+1):
-            rx=x-w/2+0.1+i*0.34
+        for i in range(int(w/0.55)+1):
+            rx=x-w/2+0.1+i*0.55
             tube('yeroridge',(rx,y+s*0.06,z+h+0.05),(rx,y+s*(d/2+0.48),z-0.02),0.026,m,verts=8)
         # gutter
         cyl('gutter',(x,y+s*(d/2+0.5),z-0.06),0.065,w+0.9,M['rust'],
@@ -702,6 +683,7 @@ def hand(x,y,z,s,skin,raise_amt):
 
 def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
            shoe=(0.92,0.9,0.86),apron=None):
+    _before=set(bpy.data.objects)
     s=h/1.65
     sm=skinmat(skin); shm=fabric(shirt); pm=fabric(pants); hm=hairmat(hair_col)
     leg_h=h*0.44; hip_z=leg_h; shoulder_z=h*0.8; head_r=h*0.082
@@ -744,7 +726,7 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
     for sd in (-1,1):  # ears
         sph('ear',(x+sd*head_r*0.92,y,head_z-head_r*0.05),
             (head_r*0.16,head_r*0.22,head_r*0.3),sm,seg=12)
-    fy=y-head_r*0.94
+    fy=y-head_r*0.94; eyelids=[]
     for sd in (-1,1):
         ex=x+sd*head_r*0.36; ez=head_z+head_r*0.22
         sph('eyewhite',(ex,fy,ez),(head_r*0.17,head_r*0.09,head_r*0.14),M['white'],seg=16)
@@ -753,6 +735,9 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
         sph('pupil',(ex,fy-head_r*0.11,ez+head_r*0.06),(head_r*0.04,)*3,M['black'],seg=10)
         sph('eyehl',(ex+head_r*0.03,fy-head_r*0.13,ez+head_r*0.1),(head_r*0.022,)*3,
             flat('eyehl',(1,1,1),0.3,emit=(1,1,1),emit_s=1.2),seg=8)
+        lid=sph('eyelid',(ex,fy-head_r*0.03,ez+head_r*0.13),
+                (head_r*0.19,head_r*0.1,head_r*0.05),sm,seg=14)
+        eyelids.append(lid)
         brow=box('brow',(ex,fy-head_r*0.04,ez+head_r*0.3),(head_r*0.34,head_r*0.07,head_r*0.09),
                  hm,rot=(0,0,sd*math.radians(-9)),bevel=0.02*s)
         sph('cheek',(x+sd*head_r*0.52,fy+head_r*0.06,head_z-head_r*0.28),
@@ -763,7 +748,7 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
          head_r*0.11,sm,verts=10)
     sph('nosetip',(x,fy-head_r*0.12,head_z-head_r*0.16),(head_r*0.15,head_r*0.12,head_r*0.12),sm,seg=14)
     # open smiling mouth (dark + teeth + lip)
-    sph('mouth',(x,fy-head_r*0.02,head_z-head_r*0.52),(head_r*0.3,head_r*0.1,head_r*0.2),
+    mouth_obj=sph('mouth',(x,fy-head_r*0.02,head_z-head_r*0.52),(head_r*0.3,head_r*0.1,head_r*0.2),
         flat('mouthin',(0.32,0.08,0.09),0.5),seg=16)
     box('teeth',(x,fy-head_r*0.09,head_z-head_r*0.42),(head_r*0.42,head_r*0.05,head_r*0.13),
         M['white'],bevel=0.015*s)
@@ -828,16 +813,121 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
                  rot=(math.radians(52),0,math.radians(-38)),verts=20)
             torus('torototrim',(tip[0]+0.07,tip[1]-0.04,tip[2]+0.1),0.165,0.022,
                   C((0.85,0.18,0.2),'paper',12,0.6),rot=(math.radians(52),0,math.radians(-38)))
-    return (x,y,h)
+    parts=[o for o in bpy.data.objects if o not in _before]
+    return {'x':x,'y':y,'h':h,'name':name,'parts':parts,'mouth':mouth_obj,
+            'eyelids':eyelids,'head_z':head_z,'shoulder_z':shoulder_z,'hip_z':hip_z}
+
+
+# ---- skeletal armature rig (boss: real bones, natural movement, no bending) ----
+# Each body part is rigidly skinned (vertex group weight 1.0) to one bone, so
+# limbs rotate at joints like real bones and never bend/stretch mid-part.
+def rig_person(P, phase=0.0, talk=False):
+    x,y,h = P['x'],P['y'],P['h']
+    arm_data=bpy.data.armatures.new(P['name']+'_rig')
+    arm=bpy.data.objects.new(P['name']+'_rig',arm_data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active=arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    def bone(name,head,tail,parent=None):
+        b=arm_data.edit_bones.new(name); b.head=head; b.tail=tail
+        if parent: b.parent=arm_data.edit_bones[parent]; b.use_connect=False
+        return b
+    hip=P['hip_z']; sh=P['shoulder_z']; hz=P['head_z']
+    bone('hips',(x,y,hip),(x,y,hip+h*0.12))
+    bone('spine',(x,y,hip+h*0.1),(x,y,sh),'hips')
+    bone('neck',(x,y,sh),(x,y,hz-h*0.03),'spine')
+    bone('head',(x,y,hz-h*0.03),(x,y,hz+h*0.09),'neck')
+    for sd,side in [(-1,'L'),(1,'R')]:
+        bone('upperarm.'+side,(x+sd*h*0.135,y,sh),(x+sd*h*0.21,y,sh-h*0.16),'spine')
+        bone('forearm.'+side,(x+sd*h*0.21,y,sh-h*0.16),(x+sd*h*0.26,y,sh-h*0.3),'upperarm.'+side)
+        bone('hand.'+side,(x+sd*h*0.26,y,sh-h*0.3),(x+sd*h*0.28,y,sh-h*0.38),'forearm.'+side)
+        bone('thigh.'+side,(x+sd*h*0.062,y,hip),(x+sd*h*0.062,y,hip*0.52),'hips')
+        bone('shin.'+side,(x+sd*h*0.062,y,hip*0.52),(x+sd*h*0.062,y,0.09),'thigh.'+side)
+        bone('foot.'+side,(x+sd*h*0.062,y,0.09),(x+sd*h*0.062,y-h*0.1,0.03),'shin.'+side)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    HEAD=('head','chin','ear','eye','iris','pupil','eyelid','brow','cheek','nose',
+          'mouth','teeth','lip','hair','bun','fringe','sidelock','hairclip','hairtie')
+    for o in P['parts']:
+        if o.type!='MESH': continue
+        nm=o.name.lower(); lx=o.location.x
+        side='L' if lx<x-0.02 else 'R'
+        if nm.startswith(HEAD): bn='head'
+        elif nm.startswith(('palm','finger','thumb','torotot')): bn='hand.'+side
+        elif nm.startswith(('foresleeve','cuff')): bn='forearm.'+side
+        elif nm.startswith(('uppersleeve','shoulder','elbow')): bn='upperarm.'+side
+        elif nm.startswith(('shoe','sole')): bn='foot.'+side
+        elif nm.startswith('pantsleg') or nm.startswith('cuff.'): bn='thigh.'+side
+        elif nm.startswith(('torso','hem','collar','pocket','button','fold','apron')): bn='spine'
+        elif nm.startswith('neck'): bn='neck'
+        else: bn='hips'
+        from mathutils import Matrix as _M
+        _mw=o.matrix_world.copy(); _basis=o.matrix_basis.copy()
+        o.parent=arm; o.parent_type='BONE'; o.parent_bone=bn
+        o.matrix_parent_inverse=(_M.Translation((0,-arm_data.bones[bn].length,0))
+            @ arm_data.bones[bn].matrix_local.inverted() @ _mw @ _basis.inverted())
+    # ---- animation: gaze up at fireworks, gestures, blink, talk ----
+    def pb(name): return arm.pose.bones[name]
+    def keyrot(name,t,rx,ry,rz):
+        b=pb(name); b.rotation_mode='XYZ'; b.rotation_euler=(rx,ry,rz)
+        b.keyframe_insert('rotation_euler',frame=int(round(t*30))+1)
+    # head: look up, small nods following bursts (different phase per person)
+    for t,rx,rz in [(0,-0.34,0),(2.2,-0.42,0.06),(4.8,-0.2,-0.05),(8.5,-0.3,0.04),
+                    (13.5,-0.45,-0.06),(18.5,-0.48,0.05),(25,-0.44,0),(30,-0.38,-0.04),
+                    (35,-0.3,0.03),(43,-0.42,0),(45,-0.34,0)]:
+        keyrot('head',t,rx,0,rz*math.cos(phase))
+        keyrot('neck',t,rx*0.45,0,rz*0.5)
+    # spine gentle sway (offset phase, never synchronized)
+    for t in range(0,46,5):
+        keyrot('spine',t,0.02*math.sin(t*0.7+phase),0,0.035*math.sin(t*0.55+phase*2))
+        keyrot('hips',t,0,0,0.02*math.sin(t*0.55+phase*2+0.4))
+    # arms: raised toward fireworks, wave/gesture; forearms + hands follow
+    for side,sgn in [('L',-1),('R',1)]:
+        base=0.55 if side=='R' else 0.3
+        for t in range(0,46,3):
+            wave=0.22*math.sin(t*1.9+phase+(0 if side=='R' else 1.7))
+            keyrot('upperarm.'+side,t,-base-0.25*math.sin(t*0.8+phase),0,sgn*(0.35+wave*0.4))
+            keyrot('forearm.'+side,t,-0.5-0.35*math.sin(t*2.2+phase),0,sgn*wave)
+            keyrot('hand.'+side,t,-0.3+0.3*math.sin(t*2.6+phase),0,sgn*0.25*math.sin(t*2.2+phase))
+    # feet tap
+    for side,off in [('L',0),('R',1.6)]:
+        for t in range(0,46,2):
+            keyrot('foot.'+side,t,0.14*max(0,math.sin(t*2.4+phase+off)),0,0)
+            keyrot('shin.'+side,t,0.05*math.sin(t*1.2+phase+off),0,0)
+    # blink: eyelids scale down/up every ~3.4s, offset per person
+    for lid in P['eyelids']:
+        base=tuple(lid.scale)
+        t=1.2+phase
+        while t<44.5:
+            for tt,sz in [(t-0.09,1),(t,3.2),(t+0.11,1)]:
+                lid.scale=(base[0],base[1],base[2]*sz)
+                lid.keyframe_insert('scale',frame=int(round(tt*30))+1)
+            t+=3.4
+        lid.scale=base
+    # talking mouth (presenter) synced to narration phrases; others smile-open at finale
+    m=P['mouth']; base=tuple(m.scale)
+    if talk:
+        t=0.4
+        while t<41.5:
+            for tt,sz in [(t,0.45),(t+0.16,1.25),(t+0.32,0.6),(t+0.48,1.1)]:
+                m.scale=(base[0],base[1],base[2]*sz)
+                m.keyframe_insert('scale',frame=int(round(tt*30))+1)
+            t+=0.95
+    for tt,sz in [(23.2,1.0),(24.0,1.5),(26.0,1.1),(42.5,0.8),(45,1.0)]:
+        m.scale=(base[0],base[1],base[2]*sz)
+        m.keyframe_insert('scale',frame=int(round(tt*30))+1)
+    m.scale=base
+    P['armature']=arm
+    return P
+
 
 SKIN1=(0.6,0.4,0.26); SKIN2=(0.72,0.5,0.33); SKIN3=(0.52,0.34,0.21); SKIN4=(0.66,0.45,0.29)
 # foreground grouping, right of table, big in frame
-person(1.15,-0.55,1.32,SKIN2,(0.1,0.52,0.24),(0.15,0.2,0.48),(0.07,0.045,0.035),'short',1.0,'miko',
-       shoe=(0.85,0.2,0.18))
-person(2.15,-0.25,1.62,SKIN1,(0.88,0.42,0.52),(0.36,0.2,0.42),(0.09,0.055,0.045),'bun',0.8,'nanay',
-       apron=(0.94,0.9,0.8))
-person(0.35,-0.15,1.56,SKIN4,(0.18,0.42,0.85),(0.2,0.26,0.52),(0.06,0.045,0.035),'long',0.9,'ate')
-person(3.1,0.05,1.74,SKIN3,(0.92,0.48,0.1),(0.24,0.22,0.2),(0.11,0.08,0.06),'short',0.65,'tatay')
+rig_person(person(0.95,-1.35,1.38,SKIN2,(0.1,0.52,0.24),(0.15,0.2,0.48),(0.07,0.045,0.035),'short',1.0,'miko',
+       shoe=(0.85,0.2,0.18)),phase=0.0,talk=True)
+rig_person(person(1.95,-1.05,1.66,SKIN1,(0.88,0.42,0.52),(0.36,0.2,0.42),(0.09,0.055,0.045),'bun',0.8,'nanay',
+       apron=(0.94,0.9,0.8)),phase=1.3)
+rig_person(person(0.1,-0.95,1.6,SKIN4,(0.18,0.42,0.85),(0.2,0.26,0.52),(0.06,0.045,0.035),'long',0.9,'ate'),phase=2.4)
+rig_person(person(2.85,-0.8,1.78,SKIN3,(0.92,0.48,0.1),(0.24,0.22,0.2),(0.11,0.08,0.06),'short',0.65,'tatay'),phase=3.6)
 
 # dog: fur-ish, ears, snout, tail, collar, paws
 DX,DY=-0.35,-1.75
@@ -877,7 +967,7 @@ for (x,y,s) in [(-7.4,3.2,1.0),(7.8,3.0,1.15),(-11.2,5,1.3),(11.4,5.2,1.25)]:
         tube('branch',(x+0.12*s,y,1.9*s),(x+math.cos(a)*0.95*s,y+math.sin(a)*0.5*s,2.85*s),
              0.06*s,M['wood'],verts=9)
     rnd=random.Random(int(x*10))
-    for i in range(26):
+    for i in range(9):
         a=rnd.uniform(0,math.tau); rr=rnd.uniform(0.2,1.35)*s
         sph('canopy',(x+math.cos(a)*rr,y+math.sin(a)*rr*0.55,(3.05+rnd.uniform(-0.55,0.75))*s),
             (rnd.uniform(0.32,0.55)*s,)*3,M['leaf'] if i%2 else M['leaf2'],seg=14)
@@ -894,8 +984,8 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),size=1.0,shadow=False):
 light('moonlight','SUN',(0,0,20),0.7,(0.55,0.68,1.0),rot=(math.radians(42),0,math.radians(-28)),shadow=True)
 light('storewarm','POINT',(SX,SY-3.6,3.1),190,(1,0.6,0.28))
 light('streetwarm','POINT',(4.4,-1.6,4.8),170,(1,0.7,0.38))
-light('fill','AREA',(0,-12,6.5),1250,(0.52,0.62,1.0),rot=(math.radians(74),0,0),size=9)
-light('facewarm','POINT',(1.6,-4.6,2.6),95,(1,0.72,0.45))
+light('fill','AREA',(0,-12,6.5),420,(0.52,0.62,1.0),rot=(math.radians(74),0,0),size=9)
+light('facewarm','POINT',(1.2,-4.6,2.6),70,(1,0.72,0.45))
 cyl('lampost',(6.7,1.75,2.6),0.075,5.2,M['metal'],verts=12)
 box('lamparm',(6.32,1.42,5.18),(0.85,0.72,0.09),M['metal'],bevel=0.02)
 cone('lampshade2',(6.05,1.2,5.12),0.24,0.1,0.2,M['rust'],verts=16)
@@ -1080,7 +1170,7 @@ for o in halves:
         o.rotation_euler=(0,sd*0.42,0); o.keyframe_insert('rotation_euler',frame=F(6.4))
 
 # ---------------- camera: closer, barangay fills lower 2/3, people readable ----------------
-cam_data=bpy.data.cameras.new('cam'); cam_data.lens=29
+cam_data=bpy.data.cameras.new('cam'); cam_data.lens=26
 cam=bpy.data.objects.new('cam',cam_data); link(cam); sc.camera=cam
 def cam_key(t,loc,look):
     cam.location=loc
@@ -1088,7 +1178,7 @@ def cam_key(t,loc,look):
     cam.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
     cam.keyframe_insert('location',frame=F(t))
     cam.keyframe_insert('rotation_euler',frame=F(t))
-cam_key(0.0,(0.35,-10.6,2.35),(0.1,4,5.3))
+cam_key(0.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
 cam_key(4.6,(0.15,-10.0,3.0),(0,4,5.3))
 cam_key(5.2,(0.35,-8.6,4.15),(0.15,-1,4.6))    # push to cutaway
 cam_key(10.7,(0.2,-8.0,4.4),(0.15,-1,4.7))
@@ -1097,8 +1187,8 @@ cam_key(18.4,(0.7,-11.1,4.3),(0.4,7,7.4))
 cam_key(23.2,(0.1,-12.3,3.9),(0,7,6.8))        # finale
 cam_key(27.6,(0.1,-12.4,3.5),(0,5,5.7))        # payoff
 cam_key(32.8,(-1.2,-13.2,3.7),(0.4,4,5.1))     # safety farther
-cam_key(37.4,(0.35,-10.6,2.35),(0.1,4,5.3))    # outro = shot 1 (loop)
-cam_key(45.0,(0.35,-10.6,2.35),(0.1,4,5.3))
+cam_key(37.4,(-0.25,-11.4,2.3),(-0.2,4,5.1))    # outro = shot 1 (loop)
+cam_key(45.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
 
 # compositor glare
 sc.use_nodes=True
