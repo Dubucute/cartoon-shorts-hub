@@ -22,7 +22,7 @@ same film + same times = same frames on any runner.
 import os as _os, sys as _sys
 if _os.path.exists("paputok_blender/JOB.json"):
     # Blender test-frame job (paputok explainer) via existing QA workflow.
-    # Remove paputok_blender/JOB.json to return to normal HTML QA behavior. (fix round 2)
+    # Remove paputok_blender/JOB.json to return to normal HTML QA behavior. (fix round v2 textured)
     _sys.path.insert(0, "paputok_blender")
     import blender_job  # noqa: F401  (runs job, exits with its status)
 
