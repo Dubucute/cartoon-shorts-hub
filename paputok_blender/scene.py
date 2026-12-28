@@ -197,7 +197,7 @@ for (x,h,col) in [(-13,5.5,(0.2,0.24,0.4)),(12.5,6,(0.24,0.2,0.38)),(-2,7,(0.18,
         window(x-1.4+i*1.4,13.2,h*0.55,0.55,0.75,cool=(i==1))
 
 # ---------- sari-sari store (hero, left-center) ----------
-SX, SY = -1.95, 4.6
+SX, SY = -1.5, 4.6
 box('store',(SX,SY,1.7),(4.6,3.0,3.4),C((0.85,0.72,0.45)),bevel=0.03)
 prism_roof('storeroof',(SX,SY,3.4),5.3,3.7,1.15,C((0.62,0.18,0.1)))
 box('awning',(SX,SY-2.0,2.62),(4.9,1.5,0.08),C((0.1,0.45,0.4)),rot=(math.radians(-14),0,0))
@@ -205,12 +205,12 @@ for i in range(7):
     box('awningstripe',(SX-2.1+i*0.7,SY-2.02,2.64),(0.34,1.52,0.09),C((0.92,0.88,0.75)),rot=(math.radians(-14),0,0))
 # sign board + text
 box('signboard',(SX,SY-1.62,3.18),(4.3,0.1,0.72),C((0.08,0.16,0.3)))
-text_obj('sign','@kwentonijeng',(SX,SY-1.72,3.18),0.46,mat('signtxt',(1,0.85,0.35),0.4,emit=(1,0.8,0.3),emit_s=0.85))
+text_obj('sign','@kwentonijeng',(SX,SY-1.72,3.18),0.46,mat('signtxt',(1,0.85,0.35),0.4,emit=(1,0.8,0.3),emit_s=0.45))
 text_obj('sign2','SARI-SARI STORE',(SX,SY-1.7,2.78),0.17,mat('signtxt2',(1,1,1),0.4,emit=(1,1,1),emit_s=1.0))
 # open front: counter + shelves of paninda
 box('counter',(SX,SY-1.85,0.55),(4.2,0.7,1.1),M['wood2'],bevel=0.02)
 box('countertop',(SX,SY-1.85,1.14),(4.4,0.85,0.08),M['wood'])
-box('shelfback',(SX,SY-1.45,1.85),(4.2,0.12,1.5),C((0.95,0.82,0.55)))
+box('shelfback',(SX,SY-1.45,1.85),(4.2,0.12,1.5),C((0.72,0.55,0.34)))
 paninda_cols=[(0.85,0.2,0.15),(0.95,0.6,0.1),(0.15,0.55,0.85),(0.2,0.75,0.3),(0.9,0.85,0.2),(0.7,0.3,0.8),(0.95,0.4,0.6)]
 for shelf in range(3):
     z=1.32+shelf*0.48
@@ -324,10 +324,10 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.0,name='p'):
     return g
 
 SKIN1=(0.62,0.42,0.28); SKIN2=(0.72,0.5,0.34); SKIN3=(0.55,0.36,0.23)
-person(1.95,0.3,1.18,SKIN2,(0.12,0.55,0.25),(0.16,0.2,0.45),(0.08,0.05,0.04),'short',1.0,'miko')
-person(2.8,0.5,1.55,SKIN1,(0.9,0.45,0.55),(0.35,0.2,0.4),(0.1,0.06,0.05),'bun',0.75,'nanay')
-person(1.2,0.6,1.5,SKIN2,(0.2,0.45,0.85),(0.2,0.25,0.5),(0.07,0.05,0.04),'long',0.85,'ate')
-person(3.6,0.65,1.68,SKIN3,(0.92,0.5,0.12),(0.25,0.22,0.2),(0.12,0.09,0.07),'short',0.6,'tatay')
+person(1.7,0.3,1.18,SKIN2,(0.12,0.55,0.25),(0.16,0.2,0.45),(0.08,0.05,0.04),'short',1.0,'miko')
+person(2.55,0.5,1.55,SKIN1,(0.9,0.45,0.55),(0.35,0.2,0.4),(0.1,0.06,0.05),'bun',0.75,'nanay')
+person(0.95,0.6,1.5,SKIN2,(0.2,0.45,0.85),(0.2,0.25,0.5),(0.07,0.05,0.04),'long',0.85,'ate')
+person(3.35,0.65,1.68,SKIN3,(0.92,0.5,0.12),(0.25,0.22,0.2),(0.12,0.09,0.07),'short',0.6,'tatay')
 
 # dog with collar, correct scale
 DX,DY=-0.55,-0.3; dogm=C((0.72,0.55,0.35))
@@ -360,7 +360,7 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),size=1.0):
     o=bpy.data.objects.new(name,ld); o.location=loc; o.rotation_euler=rot
     return link(o)
 light('moonlight','SUN',(0,0,20),0.55,(0.55,0.68,1.0),rot=(math.radians(38),0,math.radians(-25)))
-light('storewarm','POINT',(SX,SY-3.2,3.0),420,(1,0.62,0.3))
+light('storewarm','POINT',(SX,SY-3.4,3.0),170,(1,0.62,0.3))
 light('streetwarm','POINT',(4.2,-1.5,4.6),180,(1,0.7,0.38))
 light('fill','AREA',(0,-13,7),1500,(0.55,0.65,1.0),rot=(math.radians(72),0,0),size=9)
 # street lamp
@@ -504,7 +504,7 @@ for i in range(38):
     a=rnd.uniform(0,math.tau); rr=rnd.uniform(0.15,0.8); zz=rnd.uniform(-0.8,0.8)
     col=pellet_cols[i%len(pellet_cols)]
     p=sph('pellet',(0.2+rr*math.cos(a)*1.15,-3.95+rr*math.sin(a)*0.35,4.35+zz*0.85),(0.115,)*3,
-          mat('pellet'+str(col),col,0.35,emit=col,emit_s=0.55),seg=16)
+          mat('pellet'+str(col),col,0.35,emit=col,emit_s=0.85),seg=16)
     pellets.append(p)
 # fuse spark
 spark=sph('fuse',(0.2,-3.2,5.45),(0.09,)*3,mat('fuse',(1,0.85,0.4),0.4,emit=(1,0.8,0.3),emit_s=5),seg=12)
