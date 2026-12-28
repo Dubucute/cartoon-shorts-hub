@@ -19,6 +19,13 @@ Exit code 0 = PASS, 1 = FAIL (auditActions non-empty, page errors,
 seek missing, or a frame failed). Deterministic: no Math.random anywhere;
 same film + same times = same frames on any runner.
 """
+import os as _os, sys as _sys
+if _os.path.exists("paputok_blender/JOB.json"):
+    # Blender test-frame job (paputok explainer) via existing QA workflow.
+    # Remove paputok_blender/JOB.json to return to normal HTML QA behavior.
+    _sys.path.insert(0, "paputok_blender")
+    import blender_job  # noqa: F401  (runs job, exits with its status)
+
 import argparse
 import json
 import os
