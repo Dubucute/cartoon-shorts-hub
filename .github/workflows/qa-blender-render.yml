@@ -7,7 +7,7 @@
 # Modes:
 #   qa-frames      headless Chromium seek(t) frames + contact sheet + audit
 #                  (needs qa_render.py + film HTML in repo, or payload_url)
-#   blender-frames Blender 4.5.18 LTS EEVEE Next; frame range split into
+#   blender-frames Blender 5.3.1 EEVEE Next; frame range split into
 #                  `chunks` matrix jobs inside this single run.
 #                  Scene script must accept:
 #                    --range START END --out DIR --res WxH --samples N
@@ -141,16 +141,16 @@ jobs:
             --width "$WIDTH" --height "$HEIGHT" --out qa_out
 
       # ---------- Blender frames mode ----------
-      - name: Install Blender 4.5.18 LTS + EEVEE deps
+      - name: Install Blender 5.3.1 + EEVEE deps
         if: steps.slice.outputs.active == 'true' && inputs.type == 'blender-frames'
         run: |
           pip install pillow
           sudo apt-get update -qq
           sudo apt-get install -y -qq libegl1 libegl-mesa0
           curl -fL -o /tmp/blender.tar.xz \
-            https://mirrors.ocf.berkeley.edu/blender/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+            https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
           tar -xf /tmp/blender.tar.xz -C /tmp
-          /tmp/blender-4.5.18-linux-x64/blender --version
+          /tmp/blender-5.3.1-linux-x64/blender --version
 
       - name: Blender render chunk
         if: steps.slice.outputs.active == 'true' && inputs.type == 'blender-frames'
@@ -168,11 +168,11 @@ jobs:
           mkdir -p frames_out
           if [ -n "$FRAMES" ] && [ "$CHUNK_START" = "${{ inputs.start }}" ]; then
             # Stills mode: only chunk 0 renders the named times.
-            /tmp/blender-4.5.18-linux-x64/blender -b --python "$SCENE" -- \
+            /tmp/blender-5.3.1-linux-x64/blender -b --python "$SCENE" -- \
               --frames "$FRAMES" --out frames_out \
               --res "${WIDTH}x${HEIGHT}" --samples "$SAMPLES"
           elif [ -z "$FRAMES" ]; then
-            /tmp/blender-4.5.18-linux-x64/blender -b --python "$SCENE" -- \
+            /tmp/blender-5.3.1-linux-x64/blender -b --python "$SCENE" -- \
               --range "$CHUNK_START" "$CHUNK_END" --out frames_out \
               --res "${WIDTH}x${HEIGHT}" --samples "$SAMPLES"
           fi
