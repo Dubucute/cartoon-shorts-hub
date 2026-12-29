@@ -16,7 +16,12 @@ random.seed(20261229)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-sc.render.engine = 'BLENDER_EEVEE_NEXT'
+for _eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):  # 5.x id, 4.x fallback
+    try:
+        sc.render.engine = _eng
+        break
+    except TypeError:
+        pass
 sc.eevee.taa_render_samples = SAMPLES
 sc.eevee.use_shadows = True
 sc.eevee.shadow_ray_count = 1
