@@ -1,1 +1,1 @@
-{"mode":"fanout","total":1680,"chunk":84,"res":"720x1280","samples":3,"workers":3,"branch_prefix":"paputok-hd-c"}
+{"mode": "range", "start": 589, "end": 672, "res": "720x1280", "samples": 3, "workers": 3}
