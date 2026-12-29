@@ -35,7 +35,18 @@ res = JOB.get("res", "540x960"); samples = str(JOB.get("samples", 6))
 sys.path.insert(0, "paputok_blender")
 import overlay as ov
 
-if JOB.get("mode") == "range":
+if JOB.get("mode") == "framelist":
+    flist=[int(x) for x in JOB["framelist"]]
+    t0=time.time()
+    r=run([blender,"-b","--python","paputok_blender/scene.py","--","--framelist",",".join(str(x) for x in flist),"--out",OUT,"--res",res,"--samples",samples])
+    jpgs=[]
+    for fr in flist:
+        p=os.path.join(OUT,f"f_{fr:05d}.png")
+        if os.path.exists(p):
+            jpgs.append(ov.overlay(p,(fr-1)/30.0)); os.remove(p)
+    ok=len(jpgs)==len(flist)
+    log.append(f"Framelist {len(jpgs)}/{len(flist)} wall {time.time()-t0:.1f}s")
+elif JOB.get("mode") == "range":
     a, b = int(JOB["start"]), int(JOB["end"])
     workers = int(JOB.get("workers", 4))
     total = b - a + 1
