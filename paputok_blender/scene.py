@@ -1175,16 +1175,16 @@ for o in halves:
 # ---------------- SLOW-MO beat 11-22s: how a firework bursts (boss 2026-12-29) ----------------
 # (a) shell rises w/ spark trail + burning fuse (b) casing bursts, burst charge
 # (c) pellets fly out slowly, labeled (d) pellets ignite one by one, ramp to normal
-SM_APEX=(0.3,7.5,9.5); SM_START=(0.3,5.2,3.1)
+SM_APEX=(0.3,5.6,9.3); SM_START=(-1.3,3.2,4.3)
 sm_paper=texmat('smpaper',(0.55,0.11,0.08),(0.3,0.05,0.045),'paper',7,0.82,bump=0.5)
 sm_gold=texmat('smgold',(0.95,0.74,0.24),(0.65,0.46,0.13),'noise',8,0.5,bump=0.25,metal=0.35)
 sm_inner=texmat('sminner',(0.88,0.74,0.5),(0.6,0.47,0.3),'noise',9,0.92,bump=0.45)
 # whole shell (rise)
 sm_shell=[]
-sm_shell.append(sph('smshell',SM_START,(0.52,0.48,0.58),sm_paper,seg=28))
-for dz,rr in [(-0.32,0.45),(0,0.52),(0.32,0.45)]:
+sm_shell.append(sph('smshell',SM_START,(0.78,0.7,0.86),sm_paper,seg=28))
+for dz,rr in [(-0.48,0.68),(0,0.78),(0.48,0.68)]:
     sm_shell.append(torus('smshellstripe',(SM_START[0],SM_START[1],SM_START[2]+dz),rr,0.03,sm_gold))
-sm_shell.append(text_obj('smshelllabel','PAPUTOK',(SM_START[0],SM_START[1]-0.5,SM_START[2]+0.05),0.17,
+sm_shell.append(text_obj('smshelllabel','PAPUTOK',(SM_START[0],SM_START[1]-0.72,SM_START[2]+0.05),0.26,
     flat('smtxt',(1,0.88,0.5),0.5,emit=(1,0.82,0.4),emit_s=0.4)))
 sm_fuse=curve_wire('smfuse',[(0,0,0.55),(0.12,-0.04,0.78),(0.3,-0.06,0.88),(0.48,-0.08,0.82)],
     texmat('smfusecord',(0.55,0.42,0.24),(0.32,0.23,0.13),'hair',22,0.9,bump=0.4),0.032)
@@ -1200,8 +1200,8 @@ for i in range(14):  # spark bits in trail
     sm_shell.append(sph('smsparkbit',(SM_START[0]+math.cos(a)*0.16,SM_START[1]+math.sin(a)*0.1,
         SM_START[2]-0.5-(i%5)*0.35),(0.028,)*3,
         flat('smsparkbit',(1,0.8,0.35),0.4,emit=(1,0.75,0.25),emit_s=4.5),seg=8))
-sm_path=[(11.15,SM_START,True),(11.3,SM_START,False),(12.7,(0.3,6.4,6.3),False),
-         (14.3,(0.3,7.3,9.05),False),(15.0,SM_APEX,False),(15.06,SM_APEX,True)]
+sm_path=[(11.15,SM_START,True),(11.3,SM_START,False),(12.7,(-0.7,4.6,6.9),False),
+         (14.3,(0.1,5.4,8.9),False),(15.0,SM_APEX,False),(15.06,SM_APEX,True)]
 for o in sm_shell:
     off=tuple(o.location[i]-SM_START[i] for i in range(3)); bs=tuple(o.scale)
     for t,pos,hide in sm_path:
@@ -1213,7 +1213,7 @@ for t,sc_ in [(14.3,1.0),(14.85,2.1),(15.0,2.8)]:
 # (b) casing halves burst apart
 sm_halves=[]
 for sd in (-1,1):
-    h=sph('smhalf',(SM_APEX[0]+sd*0.3,SM_APEX[1],SM_APEX[2]),(0.34,0.46,0.56),sm_paper,seg=24)
+    h=sph('smhalf',(SM_APEX[0]+sd*0.42,SM_APEX[1],SM_APEX[2]),(0.5,0.66,0.82),sm_paper,seg=24)
     d=cyl('smhalf face',(SM_APEX[0]+sd*0.08,SM_APEX[1],SM_APEX[2]),0.5,0.06,sm_inner,
           rot=(0,math.radians(90),0),verts=24)
     d.scale=(0.52,0.46,0.06)
@@ -1226,7 +1226,7 @@ for sd in (-1,1):
         key(o,F(18.6),hide=True,loc=(base[0]+sd*1.8,base[1],base[2]-0.55),scale=tuple(v*0.5 for v in bs))
         o.scale=bs
         o.rotation_euler=(0,sd*0.15,0); o.keyframe_insert('rotation_euler',frame=F(15.05))
-        o.rotation_euler=(0,sd*0.85,sd*0.35); o.keyframe_insert('rotation_euler',frame=F(17.8))
+        o.rotation_euler=(0,sd*0.45,sd*0.18); o.keyframe_insert('rotation_euler',frame=F(17.8))
     sm_halves.append(h)
 # central burst charge + flash
 sm_charge=sph('smcharge',SM_APEX,(0.2,0.18,0.2),
@@ -1246,7 +1246,7 @@ for i in range(NP):
     d=Vector((math.cos(th)*rr,math.sin(th)*rr*0.5,yy)).normalized()
     col=sm_cols[i%len(sm_cols)]
     pm=flat('smpellet%d'%i,(0.36,0.31,0.27),0.55,emit=col,emit_s=0.0)
-    pr=0.085+0.035*((i*7)%3)/2
+    pr=0.105+0.04*((i*7)%3)/2
     p=sph('smpellet',SM_APEX,(pr,)*3,pm,seg=12)
     ghosts=[sph('smghost',SM_APEX,(pr*f,)*3,sm_ghost[col],seg=8) for f in (0.62,0.38)]
     times=[(14.95,0.22,True),(15.05,0.3,False),(16.6,1.35,False),(18.4,2.35,False),
@@ -1285,9 +1285,9 @@ def sm_label(text,loc,leader_to,size=0.36):
         key(o,F(20.3),loc=base,scale=bs)
         key(o,F(20.75),hide=True,loc=(base[0],base[1],base[2]+0.35),scale=tuple(v*0.6 for v in bs))
         o.scale=bs
-sm_label('CASING',(-2.75,6.7,10.75),(-1.35,7.35,9.85))
-sm_label('BURST CHARGE',(2.85,6.7,11.15),(0.45,7.45,9.75))
-sm_label('PELLETS = METAL SALT',(0.3,6.55,6.55),(0.95,7.1,7.6),size=0.34)
+sm_label('CASING',(-1.95,5.0,11.0),(-1.4,5.5,9.8))
+sm_label('BURST CHARGE',(2.1,5.0,11.35),(0.5,5.55,9.7))
+sm_label('PELLETS = METAL SALT',(0.3,4.9,6.85),(1.05,5.3,7.7),size=0.34)
 # bridge: pellets fully lit -> normal-speed mini bursts into Strontium beat
 anim_burst(burst_mesh('smbridgeR',(-0.7,10.5,10.6),2.4,RED,150,71),20.35,21.05,22.3)
 anim_burst(burst_mesh('smbridgeG',(1.4,10.5,11.2),2.4,GREEN,150,72),20.55,21.25,22.4)
@@ -1307,9 +1307,9 @@ cam_key(4.6,(0.15,-10.0,3.0),(0,4,5.3))
 cam_key(5.2,(0.35,-8.6,4.15),(0.15,-1,4.6))    # push to cutaway
 cam_key(10.7,(0.2,-8.0,4.4),(0.15,-1,4.7))
 cam_key(11.3,(0.1,-10.6,3.6),(0.2,4,5.6))      # slow-mo: barangay context, shell rises
-cam_key(13.8,(0.3,-7.6,5.6),(0.3,6.5,8.6))     # follow shell up, push in
-cam_key(15.2,(0.3,-5.4,7.4),(0.3,7.5,9.5))     # close on casing burst (rooftops below)
-cam_key(19.6,(0.5,-6.2,7.8),(0.3,7.5,9.4))     # pellets spread/ignite, slight pull
+cam_key(13.8,(0.3,-5.2,5.2),(0.3,4.8,7.6))     # follow shell up, push in
+cam_key(15.2,(0.3,-4.3,7.7),(0.3,5.6,9.25))     # close on casing burst (rooftops below)
+cam_key(19.6,(0.5,-5.0,8.0),(0.3,5.6,9.15))     # pellets spread/ignite, slight pull
 cam_key(21.6,(0.1,-10.8,4.4),(-0.2,7,7.2))     # ramp back to normal speed, pull out
 cam_key(22.4,(0.1,-11.6,4.1),(-0.4,7,7.0))     # color beats tilt up
 cam_key(29.4,(0.7,-11.1,4.3),(0.4,7,7.4))

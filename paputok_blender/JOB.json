@@ -1,1 +1,1 @@
-{"frames": [2, 12.5, 14.8, 15.4, 17.2, 19.2, 20.9, 23, 35], "res": "540x960", "samples": 6}
+{"mode":"range","start":1,"end":140,"res":"540x960","samples":6,"workers":4}
