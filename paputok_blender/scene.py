@@ -1341,6 +1341,12 @@ if '--frames' in argv:
         sc.render.filepath=os.path.join(OUT,f'frame_{t:05.1f}.png')
         t_start=time.time(); bpy.ops.render.render(write_still=True)
         print(f'RENDERED t={t} frame={F(t)} secs={time.time()-t_start:.1f}',flush=True)
+elif '--framelist' in argv:
+    for fr in [int(x) for x in opt('--framelist','1').split(',')]:
+        sc.frame_set(fr)
+        sc.render.filepath=os.path.join(OUT,f'f_{fr:05d}.png')
+        t_start=time.time(); bpy.ops.render.render(write_still=True)
+        print(f'RENDERED frame={fr} secs={time.time()-t_start:.1f}',flush=True)
 elif '--range' in argv:
     i=argv.index('--range'); a,b=int(argv[i+1]),int(argv[i+2])
     for fr in range(a,b+1):
