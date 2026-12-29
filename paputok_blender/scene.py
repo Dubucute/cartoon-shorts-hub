@@ -1,4 +1,5 @@
-# Bakit Iba-iba ang Kulay ng Paputok? — Blender scene v2 (own design)
+# Bakit Iba-iba ang Kulay ng Paputok? — Blender scene v3 slow-mo (own design)
+# v3: +11s slow-mo burst-explanation beat 11-22s (boss 2026-12-29), total 56s
 # Textured semi-realistic barangay. Boss fix round: realistic models + textures.
 # Usage: blender -b --python scene.py -- --frames 2,8.5 --out qa --res 540x960 --samples 12
 import bpy, math, random, os, sys, time
@@ -10,7 +11,7 @@ def opt(name, default):
 OUT = os.path.abspath(opt("--out", "qa_out")); os.makedirs(OUT, exist_ok=True)
 RES = opt("--res", "540x960"); W,H = [int(x) for x in RES.split("x")]
 SAMPLES = int(opt("--samples", "12"))
-FPS = 30; DUR = 45.0
+FPS = 30; DUR = 56.0  # was 45; +11 slow-mo beat
 random.seed(20261229)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -252,7 +253,7 @@ M = {
  'moon': texmat('moon', (0.94,0.92,0.8), (0.68,0.66,0.56), 'voronoi', 4, 0.65, bump=0.3,
                 emit=(0.88,0.86,0.68), emit_s=1.35),
  'star': flat('star', (1,1,1), 0.5, emit=(1,1,1), emit_s=1.8),
- 'puddle': flat('puddle', (0.06,0.1,0.2), 0.05, metal=0.9),
+ 'puddle': flat('puddle', (0.1,0.15,0.28), 0.12, metal=0.65),
  'wood': texmat('wood', (0.36,0.21,0.11), (0.18,0.1,0.05), 'wood', 4.5, 0.85, bump=0.5),
  'wood2': texmat('wood2', (0.5,0.32,0.17), (0.26,0.15,0.08), 'wood', 4.5, 0.85, bump=0.5),
  'metal': texmat('metal', (0.42,0.45,0.5), (0.2,0.22,0.26), 'noise', 7, 0.42, bump=0.25, metal=0.75),
@@ -300,9 +301,9 @@ for x in range(-20,21,4):
 # patches + puddles
 for (x,y,s) in [(-6,-5,1.6),(5.5,-1.4,1.3),(8.5,-5.2,1.9),(-2.5,-0.6,1.0)]:
     p=cyl('patch',(x,y,0.04),s,0.02,texmat('patch',(0.09,0.09,0.1),(0.03,0.03,0.04),'noise',6,0.95,bump=0.4),verts=22)
-    p.scale.y=0.6
-for (x,y,s) in [(-4.6,-4.6,1.45),(3.9,-1.5,1.05),(7.6,-4.9,1.7),(0.8,-5.9,1.25)]:
-    p=cyl('puddle',(x,y,0.05),s,0.014,M['puddle'],verts=30); p.scale.y=0.52
+    p.scale.y*=0.6
+for (x,y,s) in [(-4.6,-4.4,0.95),(3.9,-1.8,0.7),(7.6,-4.7,1.1),(-1.8,-5.6,0.8)]:
+    p=cyl('puddle',(x,y,0.05),s,0.014,M['puddle'],verts=30); p.scale.y*=0.52
 # grass blades + stones foreground edges
 for i in range(28):
     x=random.uniform(-15,15); y=random.choice([random.uniform(2.45,3.3),random.uniform(-7.4,-6.9)])
@@ -492,13 +493,13 @@ for i in range(8):
 for dx in (-2.45,2.45):
     cyl('awnpole',(SX+dx,SY-2.82,1.22),0.035,2.44,M['metal'],verts=10)
 # sign board + text
-box('signboard',(SX,SY-1.6,3.22),(4.55,0.12,0.76),
+box('signboard',(SX,SY-1.6,3.58),(4.55,0.12,0.76),
     texmat('signbd',(0.07,0.15,0.32),(0.035,0.07,0.17),'noise',4,0.6,bump=0.25),bevel=0.03)
-box('signtrim',(SX,SY-1.67,3.22),(4.62,0.04,0.83),
+box('signtrim',(SX,SY-1.52,3.58),(4.62,0.04,0.83),
     flat('signtrim',(1,0.78,0.3),0.45,emit=(1,0.72,0.25),emit_s=0.35),bevel=0.02)
-text_obj('sign','@kwentonijeng',(SX,SY-1.74,3.24),0.47,
+text_obj('sign','@kwentonijeng',(SX,SY-1.78,3.6),0.53,
          flat('signtxt',(1,0.86,0.36),0.4,emit=(1,0.8,0.3),emit_s=0.55))
-text_obj('sign2','SARI-SARI STORE',(SX,SY-1.72,2.8),0.175,
+text_obj('sign2','SARI-SARI STORE',(SX,SY-1.72,3.14),0.175,
          flat('signtxt2',(1,1,1),0.4,emit=(1,1,1),emit_s=1.0))
 # open front: counter with wood planks, shelves of labeled paninda
 box('counter',(SX,SY-1.92,0.55),(4.4,0.72,1.1),M['wood2'],bevel=0.025)
@@ -510,7 +511,7 @@ box('shelfback',(SX,SY-1.42,1.9),(4.45,0.14,1.6),
     texmat('shelfback',(0.74,0.56,0.34),(0.42,0.3,0.17),'wood',4,0.88,bump=0.45),bevel=0.02)
 # warm interior glow panel behind shelves
 box('storeglow',(SX,SY-1.32,1.9),(4.3,0.05,1.5),
-    flat('storeglow',(1,0.72,0.38),0.5,emit=(1,0.62,0.26),emit_s=0.85),bevel=0.01)
+    flat('storeglow',(1,0.72,0.38),0.5,emit=(1,0.62,0.26),emit_s=0.32),bevel=0.01)
 paninda_cols=[(0.85,0.2,0.15),(0.95,0.6,0.1),(0.15,0.55,0.85),(0.2,0.75,0.3),
               (0.92,0.85,0.2),(0.7,0.3,0.8),(0.95,0.4,0.6),(0.1,0.7,0.7)]
 def label_band(x,y,z,r,h,col):
@@ -700,7 +701,7 @@ def person(x,y,h,skin,shirt,pants,hair_col,hair='short',arm_raise=0.8,name='p',
     # hips + torso (tapered, belly/chest volume), shirt hem, collar, pocket, seams
     sph('hips',(x,y,hip_z+h*0.03),(h*0.125,h*0.09,h*0.09),pm,seg=20)
     torso=sph('torso',(x,y,hip_z+h*0.19),(h*0.145,h*0.105,h*0.2),shm,seg=26)
-    cyl('hem',(x,y,hip_z+h*0.045),h*0.135,0.07*s,shm,verts=22).scale.y=0.78
+    cyl('hem',(x,y,hip_z+h*0.045),h*0.135,0.07*s,shm,verts=22).scale.y*=0.78
     torus('collar',(x,y-h*0.01,shoulder_z+h*0.015),h*0.055,0.022*s,shm,
           rot=(math.radians(78),0,0))
     box('pocket',(x-h*0.07,y-h*0.102,hip_z+h*0.24),(h*0.07,0.02,h*0.08),shm,bevel=0.012*s)
@@ -872,32 +873,32 @@ def rig_person(P, phase=0.0, talk=False):
         b.keyframe_insert('rotation_euler',frame=int(round(t*30))+1)
     # head: look up, small nods following bursts (different phase per person)
     for t,rx,rz in [(0,-0.34,0),(2.2,-0.42,0.06),(4.8,-0.2,-0.05),(8.5,-0.3,0.04),
-                    (13.5,-0.45,-0.06),(18.5,-0.48,0.05),(25,-0.44,0),(30,-0.38,-0.04),
-                    (35,-0.3,0.03),(43,-0.42,0),(45,-0.34,0)]:
+                    (13.5,-0.45,-0.06),(18.5,-0.48,0.05),(24.5,-0.45,-0.06),(29.5,-0.48,0.05),(36,-0.44,0),(41,-0.38,-0.04),
+                    (46,-0.3,0.03),(54,-0.42,0),(56,-0.34,0)]:
         keyrot('head',t,rx,0,rz*math.cos(phase))
         keyrot('neck',t,rx*0.45,0,rz*0.5)
     # spine gentle sway (offset phase, never synchronized)
-    for t in range(0,46,5):
+    for t in range(0,57,5):
         keyrot('spine',t,0.02*math.sin(t*0.7+phase),0,0.035*math.sin(t*0.55+phase*2))
         keyrot('hips',t,0,0,0.02*math.sin(t*0.55+phase*2+0.4))
     # arms: raised toward fireworks, wave/gesture; forearms + hands follow
     for side,sgn in [('L',-1),('R',1)]:
         base=0.55 if side=='R' else 0.3
-        for t in range(0,46,3):
+        for t in range(0,57,3):
             wave=0.22*math.sin(t*1.9+phase+(0 if side=='R' else 1.7))
             keyrot('upperarm.'+side,t,-base-0.25*math.sin(t*0.8+phase),0,sgn*(0.35+wave*0.4))
             keyrot('forearm.'+side,t,-0.5-0.35*math.sin(t*2.2+phase),0,sgn*wave)
             keyrot('hand.'+side,t,-0.3+0.3*math.sin(t*2.6+phase),0,sgn*0.25*math.sin(t*2.2+phase))
     # feet tap
     for side,off in [('L',0),('R',1.6)]:
-        for t in range(0,46,2):
+        for t in range(0,57,2):
             keyrot('foot.'+side,t,0.14*max(0,math.sin(t*2.4+phase+off)),0,0)
             keyrot('shin.'+side,t,0.05*math.sin(t*1.2+phase+off),0,0)
     # blink: eyelids scale down/up every ~3.4s, offset per person
     for lid in P['eyelids']:
         base=tuple(lid.scale)
         t=1.2+phase
-        while t<44.5:
+        while t<55.5:
             for tt,sz in [(t-0.09,1),(t,3.2),(t+0.11,1)]:
                 lid.scale=(base[0],base[1],base[2]*sz)
                 lid.keyframe_insert('scale',frame=int(round(tt*30))+1)
@@ -907,12 +908,12 @@ def rig_person(P, phase=0.0, talk=False):
     m=P['mouth']; base=tuple(m.scale)
     if talk:
         t=0.4
-        while t<41.5:
+        while t<52.5:
             for tt,sz in [(t,0.45),(t+0.16,1.25),(t+0.32,0.6),(t+0.48,1.1)]:
                 m.scale=(base[0],base[1],base[2]*sz)
                 m.keyframe_insert('scale',frame=int(round(tt*30))+1)
             t+=0.95
-    for tt,sz in [(23.2,1.0),(24.0,1.5),(26.0,1.1),(42.5,0.8),(45,1.0)]:
+    for tt,sz in [(34.2,1.0),(35.0,1.5),(37.0,1.1),(53.5,0.8),(56,1.0)]:
         m.scale=(base[0],base[1],base[2]*sz)
         m.keyframe_insert('scale',frame=int(round(tt*30))+1)
     m.scale=base
@@ -927,7 +928,7 @@ rig_person(person(0.95,-1.35,1.38,SKIN2,(0.1,0.52,0.24),(0.15,0.2,0.48),(0.07,0.
 rig_person(person(1.95,-1.05,1.66,SKIN1,(0.88,0.42,0.52),(0.36,0.2,0.42),(0.09,0.055,0.045),'bun',0.8,'nanay',
        apron=(0.94,0.9,0.8)),phase=1.3)
 rig_person(person(0.1,-0.95,1.6,SKIN4,(0.18,0.42,0.85),(0.2,0.26,0.52),(0.06,0.045,0.035),'long',0.9,'ate'),phase=2.4)
-rig_person(person(2.85,-0.8,1.78,SKIN3,(0.92,0.48,0.1),(0.24,0.22,0.2),(0.11,0.08,0.06),'short',0.65,'tatay'),phase=3.6)
+rig_person(person(2.62,-0.8,1.78,SKIN3,(0.92,0.48,0.1),(0.24,0.22,0.2),(0.11,0.08,0.06),'short',0.65,'tatay'),phase=3.6)
 
 # dog: fur-ish, ears, snout, tail, collar, paws
 DX,DY=-0.35,-1.75
@@ -1066,19 +1067,19 @@ anim_burst(burst_mesh('hookB',(4.0,14,11.6),2.8,BLUE,170,13),0.75,1.6,4.8)
 anim_burst(burst_mesh('hookY',(0.3,14.5,9.9),2.4,YEL,150,14),0.95,1.8,4.9)
 anim_burst(burst_mesh('peroP',(-5.6,15,12.8),2.3,PINK,140,21),5.2,6.0,10.8,drop=1.1)
 anim_burst(burst_mesh('peroC',(5.8,15,13.2),2.4,CYAN,140,22),6.4,7.2,11.0,drop=1.1)
-anim_burst(burst_mesh('sr',(-1.2,14,12.5),3.8,RED,240,31),11.2,12.1,14.3)
-anim_burst(burst_mesh('ba',(1.7,14,12.9),3.8,GREEN,240,32),14.4,15.1,15.9)
-anim_burst(burst_mesh('na',(-1.4,14,12.7),3.8,YEL,240,33),15.9,16.6,17.2)
-anim_burst(burst_mesh('cu',(0.7,14,13.1),4.0,BLUE,260,34),17.2,18.2,23.0,fade_to=0.25,drop=1.3)
+anim_burst(burst_mesh('sr',(-1.2,14,12.5),3.8,RED,240,31),22.2,23.1,25.3)
+anim_burst(burst_mesh('ba',(1.7,14,12.9),3.8,GREEN,240,32),25.4,26.1,26.9)
+anim_burst(burst_mesh('na',(-1.4,14,12.7),3.8,YEL,240,33),26.9,27.6,28.2)
+anim_burst(burst_mesh('cu',(0.7,14,13.1),4.0,BLUE,260,34),28.2,29.2,34.0,fade_to=0.25,drop=1.3)
 for i,(col,x,z) in enumerate([(RED,-4.8,13.0),(GREEN,-1.7,14.4),(YEL,1.7,14.4),(BLUE,4.8,13.0),(PURPLE,0,11.1)]):
-    anim_burst(burst_mesh('fin'+str(i),(x,14.5,z),3.1,col,200,41+i),23.3+i*0.18,24.2+i*0.18,27.5)
-anim_burst(burst_mesh('payO',(-5.0,15,13.6),2.8,ORANGE,170,51),27.6,28.5,32.6,drop=1.2)
-anim_burst(burst_mesh('payP',(5.1,15,13.8),2.8,PURPLE,170,52),28.6,29.5,32.8,drop=1.2)
-anim_burst(burst_mesh('safeC',(0,16,14.6),2.6,CYAN,150,53),33.0,34.0,37.2,drop=1.0)
-anim_burst(burst_mesh('outR',(-3.2,14,11.8),2.9,RED,170,61),37.6,38.5,44.6,drop=1.4)
-anim_burst(burst_mesh('outG',(0.5,15,13.4),3.3,GREEN,180,62),37.9,38.8,44.8,drop=1.4)
-anim_burst(burst_mesh('outB',(4.0,14,11.6),2.8,BLUE,170,63),38.2,39.1,45.0,drop=1.4)
-anim_burst(burst_mesh('outY',(0.3,14.5,9.9),2.4,YEL,150,64),38.5,39.4,45.0,drop=1.4)
+    anim_burst(burst_mesh('fin'+str(i),(x,14.5,z),3.1,col,200,41+i),34.3+i*0.18,35.2+i*0.18,38.5)
+anim_burst(burst_mesh('payO',(-5.0,15,13.6),2.8,ORANGE,170,51),38.6,39.5,43.6,drop=1.2)
+anim_burst(burst_mesh('payP',(5.1,15,13.8),2.8,PURPLE,170,52),39.6,40.5,43.8,drop=1.2)
+anim_burst(burst_mesh('safeC',(0,16,14.6),2.6,CYAN,150,53),44.0,45.0,48.2,drop=1.0)
+anim_burst(burst_mesh('outR',(-3.2,14,11.8),2.9,RED,170,61),48.6,49.5,55.6,drop=1.4)
+anim_burst(burst_mesh('outG',(0.5,15,13.4),3.3,GREEN,180,62),48.9,49.8,55.8,drop=1.4)
+anim_burst(burst_mesh('outB',(4.0,14,11.6),2.8,BLUE,170,63),49.2,50.1,56.0,drop=1.4)
+anim_burst(burst_mesh('outY',(0.3,14.5,9.9),2.4,YEL,150,64),49.5,50.4,56.0,drop=1.4)
 
 def rising_shell(x,y,z_top,t0,t1,color):
     m=flat('shell'+str(color),color,0.4,emit=color,emit_s=4)
@@ -1090,15 +1091,15 @@ def rising_shell(x,y,z_top,t0,t1,color):
         key(obj,F(t0),hide=False,loc=(x,y,3.4+off))
         key(obj,F(t1),loc=(x,y,z_top+off))
         key(obj,F(t1+0.04),hide=True)
-rising_shell(-1.2,14,12.5,10.55,11.2,RED)
-rising_shell(1.7,14,12.9,13.85,14.4,GREEN)
-rising_shell(-1.4,14,12.7,15.35,15.9,YEL)
-rising_shell(0.7,14,13.1,16.6,17.2,BLUE)
+rising_shell(-1.2,14,12.5,21.55,22.2,RED)
+rising_shell(1.7,14,12.9,24.85,25.4,GREEN)
+rising_shell(-1.4,14,12.7,26.35,26.9,YEL)
+rising_shell(0.7,14,13.1,27.6,28.2,BLUE)
 
 # ---------------- cutaway shell: real aerial shell, paper casing, compartments ----------------
 # Spherical paper shell split into two hemispheres, inner cardboard tray facing
 # camera with pellet compartments around a central burst charge. Fuse on top.
-CX,CY,CZ=0.15,-2.7,4.15
+CX,CY,CZ=0.15,-2.55,4.35
 paper=texmat('shellpaper',(0.52,0.1,0.08),(0.3,0.05,0.045),'paper',7,0.82,bump=0.5)
 paper_in=texmat('shellinner',(0.88,0.74,0.5),(0.6,0.47,0.3),'noise',9,0.92,bump=0.45)
 cardboard=texmat('cardboard',(0.72,0.55,0.34),(0.47,0.34,0.2),'noise',10,0.95,bump=0.5)
@@ -1115,28 +1116,28 @@ for sd in (-1,1):
     # inner cardboard face (flat disc toward center)
     disc=cyl('shellface',(CX+sd*0.42,CY,CZ),0.8,0.09,paper_in,
              rot=(0,math.radians(90),0),verts=36)
-    disc.scale=(1,1,1.12); halves.append(disc); cut_objs.append(disc)
+    disc.scale=(0.9,0.8,0.09); halves.append(disc); cut_objs.append(disc)
     rim=torus('shellrim',(CX+sd*0.36,CY,CZ),0.8,0.055,cardboard,rot=(0,math.radians(90),0))
-    rim.scale=(1,1,1.12); halves.append(rim); cut_objs.append(rim)
+    rim.scale=(0.9,0.8,rim.scale.z); halves.append(rim); cut_objs.append(rim)
 # central tray: compartment dividers + pellets in cells + burst charge
 tray=cyl('tray',(CX,CY+0.18,CZ),0.78,0.14,cardboard,rot=(math.radians(90),0,0),verts=36)
-tray.scale=(1,1,1.12); cut_objs.append(tray)
+tray.scale=(0.78,0.87,0.14); cut_objs.append(tray)
 for i in range(6):
     a=i/6*math.tau
     div=box('divider',(CX+math.cos(a)*0.4,CY-0.02,CZ+math.sin(a)*0.45),
             (0.8,0.05,0.07),cardboard,rot=(0,-a,0),bevel=0.01)
     cut_objs.append(div)
 ring=torus('trayring',(CX,CY-0.04,CZ),0.42,0.035,cardboard)
-ring.scale=(1,1,1.12); cut_objs.append(ring)
+ring.scale=(0.42,0.47,ring.scale.z); cut_objs.append(ring)
 pellet_cols=[RED,GREEN,YEL,BLUE,PURPLE,ORANGE]
 pellets=[]
 for ring_i,(rr,count,pr) in enumerate([(0.62,14,0.105),(0.3,8,0.09)]):
     for i in range(count):
         a=i/count*math.tau+ring_i*0.35
         col=pellet_cols[(i+ring_i*2)%len(pellet_cols)]
-        p=sph('pellet',(CX+math.cos(a)*rr,CY-0.16,CZ+math.sin(a)*rr*1.12),(pr,pr*0.9,pr),
+        p=sph('pellet',(CX+math.cos(a)*rr,CY-0.34,CZ+math.sin(a)*rr*1.12),(pr*1.25,pr*1.1,pr*1.25),
               texmat('pellet'+str(col),col,tuple(v*0.55 for v in col),'noise',14,0.42,bump=0.25,
-                     emit=col,emit_s=0.75),seg=18)
+                     emit=col,emit_s=1.5),seg=18)
         pellets.append(p); cut_objs.append(p)
 charge=sph('burstcharge',(CX,CY-0.18,CZ),(0.17,0.14,0.17),
            texmat('charge',(0.24,0.2,0.18),(0.1,0.09,0.08),'voronoi',12,0.95,bump=0.6),seg=20)
@@ -1164,10 +1165,133 @@ for o in cut_objs:
     key(o,F(11.15),hide=True,loc=(base[0],base[1],base[2]+1.9),scale=tuple(v*0.45 for v in bs))
 # hemispheres drift apart during pero
 for o in halves:
+    sd=-1 if o.location.x<CX else 1
+    base=tuple(o.location)
+    key(o,F(6.4),loc=(base[0]+sd*0.52,base[1],base[2]+0.14))
     if o.name=='shellhalf':
-        sd=-1 if o.location.x<CX else 1
-        key(o,F(6.4),loc=(CX+sd*1.14,CY,CZ+0.14))
         o.rotation_euler=(0,sd*0.42,0); o.keyframe_insert('rotation_euler',frame=F(6.4))
+
+
+# ---------------- SLOW-MO beat 11-22s: how a firework bursts (boss 2026-12-29) ----------------
+# (a) shell rises w/ spark trail + burning fuse (b) casing bursts, burst charge
+# (c) pellets fly out slowly, labeled (d) pellets ignite one by one, ramp to normal
+SM_APEX=(0.3,7.5,9.5); SM_START=(0.3,5.2,3.1)
+sm_paper=texmat('smpaper',(0.55,0.11,0.08),(0.3,0.05,0.045),'paper',7,0.82,bump=0.5)
+sm_gold=texmat('smgold',(0.95,0.74,0.24),(0.65,0.46,0.13),'noise',8,0.5,bump=0.25,metal=0.35)
+sm_inner=texmat('sminner',(0.88,0.74,0.5),(0.6,0.47,0.3),'noise',9,0.92,bump=0.45)
+# whole shell (rise)
+sm_shell=[]
+sm_shell.append(sph('smshell',SM_START,(0.52,0.48,0.58),sm_paper,seg=28))
+for dz,rr in [(-0.32,0.45),(0,0.52),(0.32,0.45)]:
+    sm_shell.append(torus('smshellstripe',(SM_START[0],SM_START[1],SM_START[2]+dz),rr,0.03,sm_gold))
+sm_shell.append(text_obj('smshelllabel','PAPUTOK',(SM_START[0],SM_START[1]-0.5,SM_START[2]+0.05),0.17,
+    flat('smtxt',(1,0.88,0.5),0.5,emit=(1,0.82,0.4),emit_s=0.4)))
+sm_fuse=curve_wire('smfuse',[(0,0,0.55),(0.12,-0.04,0.78),(0.3,-0.06,0.88),(0.48,-0.08,0.82)],
+    texmat('smfusecord',(0.55,0.42,0.24),(0.32,0.23,0.13),'hair',22,0.9,bump=0.4),0.032)
+sm_fuse.location=SM_START; sm_shell.append(sm_fuse)
+sm_spark=sph('smspark',(SM_START[0]+0.5,SM_START[1]-0.08,SM_START[2]+0.82),(0.08,)*3,
+    flat('smspark',(1,0.86,0.42),0.4,emit=(1,0.8,0.3),emit_s=6),seg=12)
+sm_shell.append(sm_spark)
+sm_trail=cyl('smtrail',(SM_START[0],SM_START[1],SM_START[2]-1.1),0.05,1.0,
+    flat('smtrail',(1,0.8,0.45),0.5,emit=(1,0.72,0.3),emit_s=3.0),verts=10)
+sm_shell.append(sm_trail)
+for i in range(14):  # spark bits in trail
+    a=i/14*math.tau
+    sm_shell.append(sph('smsparkbit',(SM_START[0]+math.cos(a)*0.16,SM_START[1]+math.sin(a)*0.1,
+        SM_START[2]-0.5-(i%5)*0.35),(0.028,)*3,
+        flat('smsparkbit',(1,0.8,0.35),0.4,emit=(1,0.75,0.25),emit_s=4.5),seg=8))
+sm_path=[(11.15,SM_START,True),(11.3,SM_START,False),(12.7,(0.3,6.4,6.3),False),
+         (14.3,(0.3,7.3,9.05),False),(15.0,SM_APEX,False),(15.06,SM_APEX,True)]
+for o in sm_shell:
+    off=tuple(o.location[i]-SM_START[i] for i in range(3)); bs=tuple(o.scale)
+    for t,pos,hide in sm_path:
+        key(o,F(t),hide=hide,loc=tuple(pos[i]+off[i] for i in range(3)))
+    o.scale=bs
+# fuse spark grows just before burst
+for t,sc_ in [(14.3,1.0),(14.85,2.1),(15.0,2.8)]:
+    sm_spark.scale=(0.08*sc_,)*3; sm_spark.keyframe_insert('scale',frame=F(t))
+# (b) casing halves burst apart
+sm_halves=[]
+for sd in (-1,1):
+    h=sph('smhalf',(SM_APEX[0]+sd*0.3,SM_APEX[1],SM_APEX[2]),(0.34,0.46,0.56),sm_paper,seg=24)
+    d=cyl('smhalf face',(SM_APEX[0]+sd*0.08,SM_APEX[1],SM_APEX[2]),0.5,0.06,sm_inner,
+          rot=(0,math.radians(90),0),verts=24)
+    d.scale=(0.52,0.46,0.06)
+    for o in (h,d):
+        base=tuple(o.location); bs=tuple(o.scale)
+        key(o,F(14.95),hide=True,loc=base)
+        key(o,F(15.05),hide=False,loc=base)
+        key(o,F(16.4),loc=(base[0]+sd*1.05,base[1],base[2]+0.22))
+        key(o,F(17.8),loc=(base[0]+sd*1.55,base[1],base[2]-0.05),scale=tuple(v*0.92 for v in bs))
+        key(o,F(18.6),hide=True,loc=(base[0]+sd*1.8,base[1],base[2]-0.55),scale=tuple(v*0.5 for v in bs))
+        o.scale=bs
+        o.rotation_euler=(0,sd*0.15,0); o.keyframe_insert('rotation_euler',frame=F(15.05))
+        o.rotation_euler=(0,sd*0.85,sd*0.35); o.keyframe_insert('rotation_euler',frame=F(17.8))
+    sm_halves.append(h)
+# central burst charge + flash
+sm_charge=sph('smcharge',SM_APEX,(0.2,0.18,0.2),
+    texmat('smcharge',(0.3,0.24,0.18),(0.12,0.1,0.08),'voronoi',12,0.95,bump=0.6,
+           emit=(1,0.72,0.3),emit_s=2.2),seg=20)
+for t,sc_,hide in [(14.95,0.6,True),(15.05,1.0,False),(15.35,2.6,False),(16.2,0.75,False),(17.2,0.5,True)]:
+    key(sm_charge,F(t),hide=hide,scale=(0.2*sc_,0.18*sc_,0.2*sc_))
+sm_flash=light('smflash','POINT',SM_APEX,0,(1,0.78,0.45))
+for t,e in [(14.95,0),(15.1,4200),(15.6,1500),(17.5,500),(20.5,900),(21.6,0)]:
+    sm_flash.data.energy=e; sm_flash.data.keyframe_insert('energy',frame=F(t))
+# (c)+(d) pellets: slow sphere spread, ghost trails, ignite one by one
+sm_cols=[RED,GREEN,YEL,BLUE,PURPLE,ORANGE]
+sm_ghost={c:flat('smghost'+str(c),c,0.5,emit=c,emit_s=1.1) for c in sm_cols}
+NP=48
+for i in range(NP):
+    yy=1-(i/(NP-1))*2; rr=math.sqrt(max(0,1-yy*yy)); th=i*2.39996
+    d=Vector((math.cos(th)*rr,math.sin(th)*rr*0.5,yy)).normalized()
+    col=sm_cols[i%len(sm_cols)]
+    pm=flat('smpellet%d'%i,(0.36,0.31,0.27),0.55,emit=col,emit_s=0.0)
+    pr=0.085+0.035*((i*7)%3)/2
+    p=sph('smpellet',SM_APEX,(pr,)*3,pm,seg=12)
+    ghosts=[sph('smghost',SM_APEX,(pr*f,)*3,sm_ghost[col],seg=8) for f in (0.62,0.38)]
+    times=[(14.95,0.22,True),(15.05,0.3,False),(16.6,1.35,False),(18.4,2.35,False),
+           (19.8,3.05,False),(20.9,4.3,False),(21.5,5.4,True)]
+    for t,dist,hide in times:
+        drop=0.55 if t>20 else 0.0
+        pos=tuple(SM_APEX[k]+d[k]*dist-(drop if k==2 else 0) for k in range(3))
+        key(p,F(t),hide=hide,loc=pos)
+        for gi,g in enumerate(ghosts):
+            gd=max(0.12,dist-(0.42+gi*0.42))
+            gpos=tuple(SM_APEX[k]+d[k]*gd-(drop if k==2 else 0) for k in range(3))
+            key(g,F(t),hide=hide,loc=gpos)
+    # ignite staggered 16.4 -> 19.6 (one by one, readable)
+    ig=16.4+3.2*(i/(NP-1))
+    bsdf=pm.node_tree.nodes["Principled BSDF"]
+    for t,val in [(15.05,0.0),(ig,0.0),(ig+0.4,4.2),(21.2,3.2)]:
+        bsdf.inputs["Emission Strength"].default_value=val
+        bsdf.inputs["Emission Strength"].keyframe_insert('default_value',frame=F(t))
+    for t,c in [(15.05,(0.36,0.31,0.27,1)),(ig,(0.36,0.31,0.27,1)),(ig+0.4,(*col,1))]:
+        bsdf.inputs["Base Color"].default_value=c
+        bsdf.inputs["Base Color"].keyframe_insert('default_value',frame=F(t))
+# labels with leader lines + dark backing plates (phone-readable)
+sm_labmat=flat('smlabel',(1,0.93,0.75),0.5,emit=(1,0.9,0.65),emit_s=0.85)
+sm_plate=flat('smplate',(0.05,0.06,0.14),0.6,emit=(0.04,0.05,0.12),emit_s=0.35)
+def sm_label(text,loc,leader_to,size=0.36):
+    objs=[]
+    w=len(text)*size*0.62
+    objs.append(box('smplate',(loc[0],loc[1]+0.09,loc[2]),(w/2+0.14,0.045,size*0.78),sm_plate,bevel=0.03))
+    objs.append(text_obj('smlabel',text,loc,size,sm_labmat))
+    objs.append(tube('smleader',(loc[0],loc[1]+0.05,loc[2]-size*0.7),leader_to,0.022,sm_labmat,verts=8))
+    objs.append(sph('smleaderdot',leader_to,(0.05,)*3,sm_labmat,seg=10))
+    for o in objs:
+        base=tuple(o.location); bs=tuple(o.scale)
+        key(o,F(15.55),hide=True,loc=base,scale=tuple(v*0.6 for v in bs))
+        key(o,F(15.95),hide=False,loc=base,scale=bs)
+        key(o,F(20.3),loc=base,scale=bs)
+        key(o,F(20.75),hide=True,loc=(base[0],base[1],base[2]+0.35),scale=tuple(v*0.6 for v in bs))
+        o.scale=bs
+sm_label('CASING',(-2.75,6.7,10.75),(-1.35,7.35,9.85))
+sm_label('BURST CHARGE',(2.85,6.7,11.15),(0.45,7.45,9.75))
+sm_label('PELLETS = METAL SALT',(0.3,6.55,6.55),(0.95,7.1,7.6),size=0.34)
+# bridge: pellets fully lit -> normal-speed mini bursts into Strontium beat
+anim_burst(burst_mesh('smbridgeR',(-0.7,10.5,10.6),2.4,RED,150,71),20.35,21.05,22.3)
+anim_burst(burst_mesh('smbridgeG',(1.4,10.5,11.2),2.4,GREEN,150,72),20.55,21.25,22.4)
+anim_burst(burst_mesh('smbridgeY',(0.3,11,9.6),2.1,YEL,140,73),20.75,21.45,22.5)
 
 # ---------------- camera: closer, barangay fills lower 2/3, people readable ----------------
 cam_data=bpy.data.cameras.new('cam'); cam_data.lens=26
@@ -1182,13 +1306,18 @@ cam_key(0.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
 cam_key(4.6,(0.15,-10.0,3.0),(0,4,5.3))
 cam_key(5.2,(0.35,-8.6,4.15),(0.15,-1,4.6))    # push to cutaway
 cam_key(10.7,(0.2,-8.0,4.4),(0.15,-1,4.7))
-cam_key(11.4,(0.1,-11.6,4.1),(-0.4,7,7.0))     # color beats tilt up
-cam_key(18.4,(0.7,-11.1,4.3),(0.4,7,7.4))
-cam_key(23.2,(0.1,-12.3,3.9),(0,7,6.8))        # finale
-cam_key(27.6,(0.1,-12.4,3.5),(0,5,5.7))        # payoff
-cam_key(32.8,(-1.2,-13.2,3.7),(0.4,4,5.1))     # safety farther
-cam_key(37.4,(-0.25,-11.4,2.3),(-0.2,4,5.1))    # outro = shot 1 (loop)
-cam_key(45.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
+cam_key(11.3,(0.1,-10.6,3.6),(0.2,4,5.6))      # slow-mo: barangay context, shell rises
+cam_key(13.8,(0.3,-7.6,5.6),(0.3,6.5,8.6))     # follow shell up, push in
+cam_key(15.2,(0.3,-5.4,7.4),(0.3,7.5,9.5))     # close on casing burst (rooftops below)
+cam_key(19.6,(0.5,-6.2,7.8),(0.3,7.5,9.4))     # pellets spread/ignite, slight pull
+cam_key(21.6,(0.1,-10.8,4.4),(-0.2,7,7.2))     # ramp back to normal speed, pull out
+cam_key(22.4,(0.1,-11.6,4.1),(-0.4,7,7.0))     # color beats tilt up
+cam_key(29.4,(0.7,-11.1,4.3),(0.4,7,7.4))
+cam_key(34.2,(0.1,-12.3,3.9),(0,7,6.8))        # finale
+cam_key(38.6,(0.1,-12.4,3.5),(0,5,5.7))        # payoff
+cam_key(43.8,(-1.2,-13.2,3.7),(0.4,4,5.1))     # safety farther
+cam_key(48.4,(-0.25,-11.4,2.3),(-0.2,4,5.1))    # outro = shot 1 (loop)
+cam_key(56.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
 
 # compositor glare
 sc.use_nodes=True
