@@ -1325,18 +1325,35 @@ cam_key(48.4,(-0.25,-11.4,2.3),(-0.2,4,5.1))    # outro = shot 1 (loop)
 cam_key(56.0,(-0.25,-11.4,2.3),(-0.2,4,5.1))
 
 # compositor glare
-sc.use_nodes=True
-nt=sc.node_tree
-for n in list(nt.nodes): nt.nodes.remove(n)
-rl=nt.nodes.new('CompositorNodeRLayers')
-gl=nt.nodes.new('CompositorNodeGlare')
-try:
-    gl.glare_type='BLOOM'; gl.quality='MEDIUM'; gl.threshold=0.6; gl.size=7
-except Exception as e:
-    print('glare setup note:',e)
-comp=nt.nodes.new('CompositorNodeComposite')
-nt.links.new(rl.outputs['Image'],gl.inputs['Image'])
-nt.links.new(gl.outputs['Image'],comp.inputs['Image'])
+if hasattr(sc,'compositing_node_group'):
+    # Blender 5.x: compositor is a node group, options are node inputs
+    nt=bpy.data.node_groups.new('PaputokComp','CompositorNodeTree')
+    sc.compositing_node_group=nt
+    nt.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    rl=nt.nodes.new('CompositorNodeRLayers')
+    gl=nt.nodes.new('CompositorNodeGlare')
+    try:
+        gl.inputs['Type'].default_value='Bloom'; gl.inputs['Quality'].default_value='Medium'
+        gl.inputs['Threshold'].default_value=0.6; gl.inputs['Size'].default_value=0.75
+    except Exception as e:
+        print('glare setup note:',e)
+    comp=nt.nodes.new('NodeGroupOutput')
+    nt.links.new(rl.outputs['Image'],gl.inputs['Image'])
+    nt.links.new(gl.outputs['Image'],comp.inputs['Image'])
+else:
+    # Blender 4.x legacy compositor
+    sc.use_nodes=True
+    nt=sc.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    rl=nt.nodes.new('CompositorNodeRLayers')
+    gl=nt.nodes.new('CompositorNodeGlare')
+    try:
+        gl.glare_type='BLOOM'; gl.quality='MEDIUM'; gl.threshold=0.6; gl.size=7
+    except Exception as e:
+        print('glare setup note:',e)
+    comp=nt.nodes.new('CompositorNodeComposite')
+    nt.links.new(rl.outputs['Image'],gl.inputs['Image'])
+    nt.links.new(gl.outputs['Image'],comp.inputs['Image'])
 
 sc.render.image_settings.file_format='PNG'
 if '--frames' in argv:
