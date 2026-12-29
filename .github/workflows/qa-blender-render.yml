@@ -1,0 +1,215 @@
+# QA / Blender render — ONE workflow_dispatch run, matrix chunks inside.
+# Boss: paste this file into Dubucute/cartoon-shorts-hub as
+# .github/workflows/qa-blender-render.yml (Muse GitHub App has no
+# workflows permission, so Dubu cannot add it). After that, the worker
+# endpoint triggers everything — no more per-chunk pushes / allow cards.
+#
+# Modes:
+#   qa-frames      headless Chromium seek(t) frames + contact sheet + audit
+#                  (needs qa_render.py + film HTML in repo, or payload_url)
+#   blender-frames Blender 4.5.18 LTS EEVEE Next; frame range split into
+#                  `chunks` matrix jobs inside this single run.
+#                  Scene script must accept:
+#                    --range START END --out DIR --res WxH --samples N
+#                  (paputok scene.py already does; --frames "t,t" for stills)
+name: QA Blender Render
+run-name: qa-render ${{ inputs.job_id }} (${{ inputs.type }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Correlation id from the worker endpoint"
+        required: true
+      type:
+        description: "qa-frames or blender-frames"
+        required: true
+        default: "blender-frames"
+      source:
+        description: "Repo path: film.html or paputok_blender/scene.py"
+        required: false
+        default: ""
+      payload_url:
+        description: "Optional https URL to download scene/film from"
+        required: false
+        default: ""
+      frames:
+        description: "Comma-separated times (stills / QA frames)"
+        required: false
+        default: ""
+      start:
+        description: "Blender range start frame"
+        required: false
+        default: "1"
+      end:
+        description: "Blender range end frame"
+        required: false
+        default: "1"
+      chunks:
+        description: "Matrix chunks (1-20)"
+        required: false
+        default: "16"
+      width:
+        required: false
+        default: "540"
+      height:
+        required: false
+        default: "960"
+      samples:
+        description: "EEVEE samples (blender mode)"
+        required: false
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Decide this chunk's slice
+        id: slice
+        env:
+          TYPE: ${{ inputs.type }}
+          CHUNK: ${{ matrix.chunk }}
+          CHUNKS: ${{ inputs.chunks }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          # QA mode runs on chunk 0 only; blender range splits evenly.
+          if [ "$TYPE" = "qa-frames" ]; then
+            if [ "$CHUNK" != "0" ]; then echo "active=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "active=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$CHUNK" -ge "$CHUNKS" ]; then echo "active=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          TOTAL=$((END - START + 1))
+          PER=$(( (TOTAL + CHUNKS - 1) / CHUNKS ))
+          S=$((START + CHUNK * PER))
+          E=$((S + PER - 1)); [ "$E" -gt "$END" ] && E=$END
+          if [ "$S" -gt "$END" ]; then echo "active=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "active=true" >> "$GITHUB_OUTPUT"
+          echo "start=$S" >> "$GITHUB_OUTPUT"
+          echo "end=$E" >> "$GITHUB_OUTPUT"
+          echo "Chunk $CHUNK/$CHUNKS renders frames $S-$E"
+
+      - uses: actions/checkout@v4
+        if: steps.slice.outputs.active == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.slice.outputs.active == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Fetch payload (optional)
+        if: steps.slice.outputs.active == 'true' && inputs.payload_url != ''
+        env:
+          PAYLOAD_URL: ${{ inputs.payload_url }}
+        run: |
+          mkdir -p payload
+          curl -fL "$PAYLOAD_URL" -o payload/payload.bin
+          # Accept a zip (scene/film + assets) or a single file.
+          if unzip -t payload/payload.bin >/dev/null 2>&1; then
+            unzip -o payload/payload.bin -d payload/
+            rm payload/payload.bin
+          fi
+          ls -la payload/
+
+      # ---------- QA frames mode ----------
+      - name: Install Playwright + Chromium + Pillow
+        if: steps.slice.outputs.active == 'true' && inputs.type == 'qa-frames'
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+
+      - name: QA render frames + audit
+        if: steps.slice.outputs.active == 'true' && inputs.type == 'qa-frames'
+        env:
+          SOURCE: ${{ inputs.source }}
+          FRAMES: ${{ inputs.frames }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+        run: |
+          FILM="$SOURCE"
+          [ -f "payload/$SOURCE" ] && FILM="payload/$SOURCE"
+          TIMES="${FRAMES:-1,3,5,7,14,26,66,106,146,186,231,266}"
+          python3 qa_render.py "$FILM" --times "$TIMES" \
+            --width "$WIDTH" --height "$HEIGHT" --out qa_out
+
+      # ---------- Blender frames mode ----------
+      - name: Install Blender 4.5.18 LTS + EEVEE deps
+        if: steps.slice.outputs.active == 'true' && inputs.type == 'blender-frames'
+        run: |
+          pip install pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libegl-mesa0
+          curl -fL -o /tmp/blender.tar.xz \
+            https://mirrors.ocf.berkeley.edu/blender/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          /tmp/blender-4.5.18-linux-x64/blender --version
+
+      - name: Blender render chunk
+        if: steps.slice.outputs.active == 'true' && inputs.type == 'blender-frames'
+        env:
+          SOURCE: ${{ inputs.source }}
+          FRAMES: ${{ inputs.frames }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          SAMPLES: ${{ inputs.samples }}
+          CHUNK_START: ${{ steps.slice.outputs.start }}
+          CHUNK_END: ${{ steps.slice.outputs.end }}
+        run: |
+          SCENE="$SOURCE"
+          [ -f "payload/$SOURCE" ] && SCENE="payload/$SOURCE"
+          mkdir -p frames_out
+          if [ -n "$FRAMES" ] && [ "$CHUNK_START" = "${{ inputs.start }}" ]; then
+            # Stills mode: only chunk 0 renders the named times.
+            /tmp/blender-4.5.18-linux-x64/blender -b --python "$SCENE" -- \
+              --frames "$FRAMES" --out frames_out \
+              --res "${WIDTH}x${HEIGHT}" --samples "$SAMPLES"
+          elif [ -z "$FRAMES" ]; then
+            /tmp/blender-4.5.18-linux-x64/blender -b --python "$SCENE" -- \
+              --range "$CHUNK_START" "$CHUNK_END" --out frames_out \
+              --res "${WIDTH}x${HEIGHT}" --samples "$SAMPLES"
+          fi
+          ls frames_out/ | head
+
+      - name: Upload chunk artifact
+        if: always() && steps.slice.outputs.active == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-chunk-${{ matrix.chunk }}
+          path: |
+            qa_out/
+            frames_out/
+          if-no-files-found: warn
+          retention-days: 7
+
+  merge:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download all chunk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.job_id }}-chunk-*
+          path: merged
+          merge-multiple: true
+      - name: Count frames
+        run: |
+          echo "Merged files:"; find merged -type f | wc -l
+          find merged -type f | sort | head -20
+          find merged -type f | sort | tail -5
+      - name: Upload merged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-merged
+          path: merged/
+          if-no-files-found: warn
+          retention-days: 7
