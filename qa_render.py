@@ -215,3 +215,5 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # First GitHub Actions QA run trigger (2026-12-27).
+
+# HD chunk 16 frames 1261-1344
